@@ -1,0 +1,741 @@
+/* ==========================================================================
+   PSL2Speech Translator Home - Figma Make interface styles
+   Scoped copy of the compiled Tailwind v4 stylesheet exported from the
+   "PSL2Speech Website" Figma Make file. Every selector is prefixed with
+   .figma-home so it cannot leak into the workspace pages.
+   ========================================================================== */
+
+/* Theme tokens */
+.figma-home { font-size: 16px;line-height: 1.5;--font-sans: 'Inter', system-ui, sans-serif;--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;--color-white: #fff;--spacing: 0.25rem;--text-xs: 0.75rem;--text-xs--line-height: calc(1 / 0.75);--text-sm: 0.875rem;--text-sm--line-height: calc(1.25 / 0.875);--text-base: 1rem;--text-base--line-height: calc(1.5 / 1);--text-2xl: 1.5rem;--text-2xl--line-height: calc(2 / 1.5);--font-weight-normal: 400;--font-weight-medium: 500;--font-weight-semibold: 600;--font-weight-bold: 700;--font-weight-extrabold: 800;--tracking-tight: -0.025em;--tracking-widest: 0.1em;--leading-tight: 1.25;--leading-relaxed: 1.625;--leading-loose: 2;--radius-md: 0.375rem;--radius-lg: 0.5rem;--radius-xl: 0.75rem;--radius-3xl: 1.5rem;--default-transition-duration: 150ms;--default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);--default-font-family: var(--font-sans);--default-mono-font-family: var(--font-mono);--color-ivory: #f8f5ea;--color-royal: #354779;--color-paper: #fff8e9;--color-ink: #282735;--font-ui: 'Poppins', 'Inter', sans-serif;--font-display: 'Playfair Display', Georgia, serif;--font-urdu: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', serif;--animate-wave: wave .75s ease-in-out infinite alternate; }
+/* Scoped preflight + base */
+.figma-home, .figma-home *, .figma-home ::after, .figma-home ::before, .figma-home ::backdrop, .figma-home ::file-selector-button { box-sizing: border-box;margin: 0;padding: 0;border: 0 solid; }
+.figma-home, .figma-home { line-height: 1.5;-webkit-text-size-adjust: 100%;tab-size: 4;font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");font-feature-settings: var(--default-font-feature-settings, normal);font-variation-settings: var(--default-font-variation-settings, normal);-webkit-tap-highlight-color: transparent; }
+.figma-home hr { height: 0;color: inherit;border-top-width: 1px; }
+.figma-home abbr:where([title]) { -webkit-text-decoration: underline dotted;text-decoration: underline dotted; }
+.figma-home h1, .figma-home h2, .figma-home h3, .figma-home h4, .figma-home h5, .figma-home h6 { font-size: inherit;font-weight: inherit; }
+.figma-home a { color: inherit;-webkit-text-decoration: inherit;text-decoration: inherit; }
+.figma-home b, .figma-home strong { font-weight: bolder; }
+.figma-home code, .figma-home kbd, .figma-home samp, .figma-home pre { font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);font-feature-settings: var(--default-mono-font-feature-settings, normal);font-variation-settings: var(--default-mono-font-variation-settings, normal);font-size: 1em; }
+.figma-home small { font-size: 80%; }
+.figma-home sub, .figma-home sup { font-size: 75%;line-height: 0;position: relative;vertical-align: baseline; }
+.figma-home sub { bottom: -0.25em; }
+.figma-home sup { top: -0.5em; }
+.figma-home table { text-indent: 0;border-color: inherit;border-collapse: collapse; }
+.figma-home :-moz-focusring { outline: auto; }
+.figma-home progress { vertical-align: baseline; }
+.figma-home summary { display: list-item; }
+.figma-home ol, .figma-home ul, .figma-home menu { list-style: none; }
+.figma-home img, .figma-home svg, .figma-home video, .figma-home canvas, .figma-home audio, .figma-home iframe, .figma-home embed, .figma-home object { display: block;vertical-align: middle; }
+.figma-home img, .figma-home video { max-width: 100%;height: auto; }
+.figma-home button, .figma-home input, .figma-home select, .figma-home optgroup, .figma-home textarea, .figma-home ::file-selector-button { font: inherit;font-feature-settings: inherit;font-variation-settings: inherit;letter-spacing: inherit;color: inherit;border-radius: 0;background-color: transparent;opacity: 1; }
+.figma-home :where(select:is([multiple], [size])) optgroup { font-weight: bolder; }
+.figma-home :where(select:is([multiple], [size])) optgroup option { padding-inline-start: 20px; }
+.figma-home ::file-selector-button { margin-inline-end: 4px; }
+.figma-home ::placeholder { opacity: 1; }
+@supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+.figma-home ::placeholder { color: currentcolor; }
+}
+.figma-home textarea { resize: vertical; }
+.figma-home ::-webkit-search-decoration { -webkit-appearance: none; }
+.figma-home ::-webkit-date-and-time-value { min-height: 1lh;text-align: inherit; }
+.figma-home ::-webkit-datetime-edit { display: inline-flex; }
+.figma-home ::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+.figma-home ::-webkit-datetime-edit, .figma-home ::-webkit-datetime-edit-year-field, .figma-home ::-webkit-datetime-edit-month-field, .figma-home ::-webkit-datetime-edit-day-field, .figma-home ::-webkit-datetime-edit-hour-field, .figma-home ::-webkit-datetime-edit-minute-field, .figma-home ::-webkit-datetime-edit-second-field, .figma-home ::-webkit-datetime-edit-millisecond-field, .figma-home ::-webkit-datetime-edit-meridiem-field { padding-block: 0; }
+.figma-home ::-webkit-calendar-picker-indicator { line-height: 1; }
+.figma-home :-moz-ui-invalid { box-shadow: none; }
+.figma-home button, .figma-home input:where([type="button"], [type="reset"], [type="submit"]), .figma-home ::file-selector-button { appearance: button; }
+.figma-home ::-webkit-inner-spin-button, .figma-home ::-webkit-outer-spin-button { height: auto; }
+.figma-home [hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+.figma-home { -webkit-font-smoothing: antialiased;-moz-osx-font-smoothing: grayscale; }
+.figma-home button:not(:disabled), .figma-home select { cursor: pointer; }
+.figma-home :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible { outline: 2px solid currentColor;outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+.figma-home, .figma-home *, .figma-home *::before, .figma-home *::after { animation-duration: 0.01ms !important;animation-iteration-count: 1 !important;scroll-behavior: auto !important;transition-duration: 0.01ms !important; }
+}
+/* Utilities (compiled from the Figma page markup) */
+.figma-home .pointer-events-none { pointer-events: none; }
+.figma-home .absolute { position: absolute; }
+.figma-home .fixed { position: fixed; }
+.figma-home .relative { position: relative; }
+.figma-home .static { position: static; }
+.figma-home .inset-0 { inset: calc(var(--spacing) * 0); }
+.figma-home .inset-\[7px\] { inset: 7px; }
+.figma-home .inset-x-\[3\%\] { inset-inline: 3%; }
+.figma-home .inset-x-\[12\%\] { inset-inline: 12%; }
+.figma-home .start { inset-inline-start: var(--spacing); }
+.figma-home .-top-1 { top: calc(var(--spacing) * -1); }
+.figma-home .top-2 { top: calc(var(--spacing) * 2); }
+.figma-home .-right-2 { right: calc(var(--spacing) * -2); }
+.figma-home .-right-4 { right: calc(var(--spacing) * -4); }
+.figma-home .-bottom-1 { bottom: calc(var(--spacing) * -1); }
+.figma-home .bottom-0 { bottom: calc(var(--spacing) * 0); }
+.figma-home .bottom-2\.5 { bottom: calc(var(--spacing) * 2.5); }
+.figma-home .-left-2 { left: calc(var(--spacing) * -2); }
+.figma-home .-left-4 { left: calc(var(--spacing) * -4); }
+.figma-home .left-2\.5 { left: calc(var(--spacing) * 2.5); }
+.figma-home .isolate { isolation: isolate; }
+.figma-home .-z-10 { z-index: calc(10 * -1); }
+.figma-home .z-1 { z-index: 1; }
+.figma-home .z-10 { z-index: 10; }
+.figma-home .col-span-2 { grid-column: span 2 / span 2; }
+.figma-home .m-auto { margin: auto; }
+.figma-home .mx-auto { margin-inline: auto; }
+.figma-home .my-1 { margin-block: calc(var(--spacing) * 1); }
+.figma-home .mt-0\.5 { margin-top: calc(var(--spacing) * 0.5); }
+.figma-home .mt-4 { margin-top: calc(var(--spacing) * 4); }
+.figma-home .mb-1\.5 { margin-bottom: calc(var(--spacing) * 1.5); }
+.figma-home .mb-2 { margin-bottom: calc(var(--spacing) * 2); }
+.figma-home .mb-4 { margin-bottom: calc(var(--spacing) * 4); }
+.figma-home .ml-auto { margin-left: auto; }
+.figma-home .block { display: block; }
+.figma-home .flex { display: flex; }
+.figma-home .grid { display: grid; }
+.figma-home .hidden { display: none; }
+.figma-home .inline { display: inline; }
+.figma-home .inline-block { display: inline-block; }
+.figma-home .inline-flex { display: inline-flex; }
+.figma-home .aspect-\[1\.42\] { aspect-ratio: 1.42; }
+.figma-home .size-1\.5 { width: calc(var(--spacing) * 1.5);height: calc(var(--spacing) * 1.5); }
+.figma-home .size-2\.5 { width: calc(var(--spacing) * 2.5);height: calc(var(--spacing) * 2.5); }
+.figma-home .size-11 { width: calc(var(--spacing) * 11);height: calc(var(--spacing) * 11); }
+.figma-home .size-\[86px\] { width: 86px;height: 86px; }
+.figma-home .h-3 { height: calc(var(--spacing) * 3); }
+.figma-home .h-9 { height: calc(var(--spacing) * 9); }
+.figma-home .h-\[61px\] { height: 61px; }
+.figma-home .h-\[70px\] { height: 70px; }
+.figma-home .h-full { height: 100%; }
+.figma-home .h-px { height: 1px; }
+.figma-home .max-h-44 { max-height: calc(var(--spacing) * 44); }
+.figma-home .max-h-\[85dvh\] { max-height: 85dvh; }
+.figma-home .min-h-5 { min-height: calc(var(--spacing) * 5); }
+.figma-home .min-h-11 { min-height: calc(var(--spacing) * 11); }
+.figma-home .min-h-36 { min-height: calc(var(--spacing) * 36); }
+.figma-home .min-h-\[76px\] { min-height: 76px; }
+.figma-home .min-h-\[93px\] { min-height: 93px; }
+.figma-home .min-h-\[377px\] { min-height: 377px; }
+.figma-home .min-h-\[435px\] { min-height: 435px; }
+.figma-home .min-h-screen { min-height: 100vh; }
+.figma-home .w-12 { width: calc(var(--spacing) * 12); }
+.figma-home .w-32 { width: calc(var(--spacing) * 32); }
+.figma-home .w-\[94\%\] { width: 94%; }
+.figma-home .w-\[132px\] { width: 132px; }
+.figma-home .w-\[min\(92vw\,540px\)\] { width: min(92vw, 540px); }
+.figma-home .w-full { width: 100%; }
+.figma-home .max-w-\[400px\] { max-width: 400px; }
+.figma-home .max-w-\[470px\] { max-width: 470px; }
+.figma-home .max-w-\[650px\] { max-width: 650px; }
+.figma-home .max-w-\[660px\] { max-width: 660px; }
+.figma-home .max-w-\[1440px\] { max-width: 1440px; }
+.figma-home .min-w-0 { min-width: calc(var(--spacing) * 0); }
+.figma-home .min-w-11 { min-width: calc(var(--spacing) * 11); }
+.figma-home .min-w-\[152px\] { min-width: 152px; }
+.figma-home .flex-1 { flex: 1; }
+.figma-home .shrink-0 { flex-shrink: 0; }
+.figma-home .origin-center { transform-origin: center; }
+.figma-home .-scale-x-100 { --tw-scale-x: calc(100% * -1);scale: var(--tw-scale-x) var(--tw-scale-y); }
+.figma-home .-rotate-\[1\.3deg\] { rotate: calc(1.3deg * -1); }
+.figma-home .rotate-45 { rotate: 45deg; }
+.figma-home .transform { transform: var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,); }
+.figma-home .animate-wave { animation: var(--animate-wave); }
+.figma-home .cursor-pointer { cursor: pointer; }
+.figma-home .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.figma-home .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.figma-home .flex-col { flex-direction: column; }
+.figma-home .flex-wrap { flex-wrap: wrap; }
+.figma-home .place-content-center { place-content: center; }
+.figma-home .place-items-center { place-items: center; }
+.figma-home .content-center { align-content: center; }
+.figma-home .items-center { align-items: center; }
+.figma-home .justify-between { justify-content: space-between; }
+.figma-home .justify-center { justify-content: center; }
+.figma-home .justify-items-center { justify-items: center; }
+.figma-home .gap-1 { gap: calc(var(--spacing) * 1); }
+.figma-home .gap-1\.5 { gap: calc(var(--spacing) * 1.5); }
+.figma-home .gap-2 { gap: calc(var(--spacing) * 2); }
+.figma-home .gap-2\.5 { gap: calc(var(--spacing) * 2.5); }
+.figma-home .gap-3 { gap: calc(var(--spacing) * 3); }
+.figma-home .gap-4 { gap: calc(var(--spacing) * 4); }
+.figma-home .gap-6 { gap: calc(var(--spacing) * 6); }
+.figma-home .gap-x-2 { column-gap: calc(var(--spacing) * 2); }
+.figma-home .gap-x-3 { column-gap: calc(var(--spacing) * 3); }
+.figma-home .overflow-auto { overflow: auto; }
+.figma-home .overflow-hidden { overflow: hidden; }
+.figma-home .overflow-visible { overflow: visible; }
+.figma-home .overflow-x-auto { overflow-x: auto; }
+.figma-home .overflow-y-auto { overflow-y: auto; }
+.figma-home .rounded-3xl { border-radius: var(--radius-3xl); }
+.figma-home .rounded-\[7px_7px_12px_12px\] { border-radius: 7px 7px 12px 12px; }
+.figma-home .rounded-\[9px\] { border-radius: 9px; }
+.figma-home .rounded-\[10px\] { border-radius: 10px; }
+.figma-home .rounded-\[14px\] { border-radius: 14px; }
+.figma-home .rounded-\[18px\] { border-radius: 18px; }
+.figma-home .rounded-\[20px\] { border-radius: 20px; }
+.figma-home .rounded-\[26px_30px_24px_30px\] { border-radius: 26px 30px 24px 30px; }
+.figma-home .rounded-\[28px_24px_32px_24px\] { border-radius: 28px 24px 32px 24px; }
+.figma-home .rounded-full { border-radius: calc(infinity * 1px); }
+.figma-home .rounded-lg { border-radius: var(--radius-lg); }
+.figma-home .rounded-md { border-radius: var(--radius-md); }
+.figma-home .rounded-xl { border-radius: var(--radius-xl); }
+.figma-home .border { border-style: var(--tw-border-style);border-width: 1px; }
+.figma-home .border-2 { border-style: var(--tw-border-style);border-width: 2px; }
+.figma-home .border-\[3px\] { border-style: var(--tw-border-style);border-width: 3px; }
+.figma-home .border-b { border-bottom-style: var(--tw-border-style);border-bottom-width: 1px; }
+.figma-home .border-dashed { --tw-border-style: dashed;border-style: dashed; }
+.figma-home .border-\[\#9e715b\]\/55 { border-color: color-mix(in oklab, #9e715b 55%, transparent); }
+.figma-home .border-\[\#804e50\] { border-color: #804e50; }
+.figma-home .border-\[\#77543c\]\/30 { border-color: color-mix(in oklab, #77543c 30%, transparent); }
+.figma-home .border-\[\#a48469\] { border-color: #a48469; }
+.figma-home .border-\[\#a76657\] { border-color: #a76657; }
+.figma-home .border-\[\#b68a67\]\/35 { border-color: color-mix(in oklab, #b68a67 35%, transparent); }
+.figma-home .border-\[\#b88c69\] { border-color: #b88c69; }
+.figma-home .border-\[\#b6845d\] { border-color: #b6845d; }
+.figma-home .border-\[\#ba8b58\] { border-color: #ba8b58; }
+.figma-home .border-\[\#bc9064\] { border-color: #bc9064; }
+.figma-home .border-\[\#bf9b69\] { border-color: #bf9b69; }
+.figma-home .border-\[\#c5a47b\] { border-color: #c5a47b; }
+.figma-home .border-\[\#c29a59\] { border-color: #c29a59; }
+.figma-home .border-\[\#d4a96c\] { border-color: #d4a96c; }
+.figma-home .border-\[\#d4bd99\] { border-color: #d4bd99; }
+.figma-home .border-\[\#d9bf9b\] { border-color: #d9bf9b; }
+.figma-home .border-\[\#f0b78d\] { border-color: #f0b78d; }
+.figma-home .border-white\/35 { border-color: color-mix(in srgb, #fff 35%, transparent); }
+@supports (color: color-mix(in lab, red, red)) {
+.figma-home .border-white\/35 { border-color: color-mix(in oklab, var(--color-white) 35%, transparent); }
+}
+.figma-home .bg-\[\#6a5143\] { background-color: #6a5143; }
+.figma-home .bg-\[\#384a77\] { background-color: #384a77; }
+.figma-home .bg-\[\#873c58\] { background-color: #873c58; }
+.figma-home .bg-\[\#262638\] { background-color: #262638; }
+.figma-home .bg-\[\#a44e69\] { background-color: #a44e69; }
+.figma-home .bg-\[\#bd3450\] { background-color: #bd3450; }
+.figma-home .bg-\[\#c8ddb0\] { background-color: #c8ddb0; }
+.figma-home .bg-\[\#dcb77f\] { background-color: #dcb77f; }
+.figma-home .bg-\[\#e4edcc\] { background-color: #e4edcc; }
+.figma-home .bg-\[\#eadfca\] { background-color: #eadfca; }
+.figma-home .bg-\[\#eedbb3\] { background-color: #eedbb3; }
+.figma-home .bg-\[\#efe3ca\] { background-color: #efe3ca; }
+.figma-home .bg-\[\#f0ce80\] { background-color: #f0ce80; }
+.figma-home .bg-\[\#f3d998\] { background-color: #f3d998; }
+.figma-home .bg-\[\#f8e5b9\] { background-color: #f8e5b9; }
+.figma-home .bg-\[\#fcf4df\] { background-color: #fcf4df; }
+.figma-home .bg-\[\#fff4da\] { background-color: #fff4da; }
+.figma-home .bg-current { background-color: currentcolor; }
+.figma-home .bg-ivory { background-color: var(--color-ivory); }
+.figma-home .bg-paper { background-color: var(--color-paper); }
+.figma-home .bg-royal { background-color: var(--color-royal); }
+.figma-home .bg-transparent { background-color: transparent; }
+.figma-home .bg-white\/70 { background-color: color-mix(in srgb, #fff 70%, transparent); }
+@supports (color: color-mix(in lab, red, red)) {
+.figma-home .bg-white\/70 { background-color: color-mix(in oklab, var(--color-white) 70%, transparent); }
+}
+.figma-home .bg-\[radial-gradient\(ellipse_at_center\,\#fff9eb_40\%\,\#f1dfb7_100\%\)\] { background-image: radial-gradient(ellipse at center,#fff9eb 40%,#f1dfb7 100%); }
+.figma-home .bg-\[radial-gradient\(ellipse_at_top\,\#4a5b8a_0\%\,\#354779_48\%\,\#2b3a63_100\%\)\] { background-image: radial-gradient(ellipse at top,#4a5b8a 0%,#354779 48%,#2b3a63 100%); }
+.figma-home .object-contain { object-fit: contain; }
+.figma-home .object-cover { object-fit: cover; }
+.figma-home .object-\[50\%_45\%\] { object-position: 50% 45%; }
+.figma-home .p-0 { padding: calc(var(--spacing) * 0); }
+.figma-home .p-0\.5 { padding: calc(var(--spacing) * 0.5); }
+.figma-home .p-5 { padding: calc(var(--spacing) * 5); }
+.figma-home .px-1 { padding-inline: calc(var(--spacing) * 1); }
+.figma-home .px-2 { padding-inline: calc(var(--spacing) * 2); }
+.figma-home .px-3 { padding-inline: calc(var(--spacing) * 3); }
+.figma-home .px-4 { padding-inline: calc(var(--spacing) * 4); }
+.figma-home .px-5 { padding-inline: calc(var(--spacing) * 5); }
+.figma-home .px-\[8\%\] { padding-inline: 8%; }
+.figma-home .py-1 { padding-block: calc(var(--spacing) * 1); }
+.figma-home .py-2 { padding-block: calc(var(--spacing) * 2); }
+.figma-home .py-3 { padding-block: calc(var(--spacing) * 3); }
+.figma-home .py-4 { padding-block: calc(var(--spacing) * 4); }
+.figma-home .pt-3 { padding-top: calc(var(--spacing) * 3); }
+.figma-home .pt-6 { padding-top: calc(var(--spacing) * 6); }
+.figma-home .pt-\[49px\] { padding-top: 49px; }
+.figma-home .pt-\[62px\] { padding-top: 62px; }
+.figma-home .pb-3 { padding-bottom: calc(var(--spacing) * 3); }
+.figma-home .pb-4 { padding-bottom: calc(var(--spacing) * 4); }
+.figma-home .pb-7 { padding-bottom: calc(var(--spacing) * 7); }
+.figma-home .pb-\[47px\] { padding-bottom: 47px; }
+.figma-home .text-center { text-align: center; }
+.figma-home .text-left { text-align: left; }
+.figma-home .font-display { font-family: var(--font-display); }
+.figma-home .font-ui { font-family: var(--font-ui); }
+.figma-home .font-urdu { font-family: var(--font-urdu); }
+.figma-home .text-2xl { font-size: var(--text-2xl);line-height: var(--tw-leading, var(--text-2xl--line-height)); }
+.figma-home .text-sm { font-size: var(--text-sm);line-height: var(--tw-leading, var(--text-sm--line-height)); }
+.figma-home .text-xs { font-size: var(--text-xs);line-height: var(--tw-leading, var(--text-xs--line-height)); }
+.figma-home .text-\[14px\] { font-size: 14px; }
+.figma-home .text-\[15px\] { font-size: 15px; }
+.figma-home .text-\[16px\] { font-size: 16px; }
+.figma-home .text-\[17px\] { font-size: 17px; }
+.figma-home .text-\[18px\] { font-size: 18px; }
+.figma-home .text-\[24px\] { font-size: 24px; }
+.figma-home .text-\[27px\] { font-size: 27px; }
+.figma-home .text-\[29px\] { font-size: 29px; }
+.figma-home .leading-\[1\.95\] { --tw-leading: 1.95;line-height: 1.95; }
+.figma-home .leading-loose { --tw-leading: var(--leading-loose);line-height: var(--leading-loose); }
+.figma-home .leading-none { --tw-leading: 1;line-height: 1; }
+.figma-home .leading-relaxed { --tw-leading: var(--leading-relaxed);line-height: var(--leading-relaxed); }
+.figma-home .leading-tight { --tw-leading: var(--leading-tight);line-height: var(--leading-tight); }
+.figma-home .font-bold { --tw-font-weight: var(--font-weight-bold);font-weight: var(--font-weight-bold); }
+.figma-home .font-extrabold { --tw-font-weight: var(--font-weight-extrabold);font-weight: var(--font-weight-extrabold); }
+.figma-home .font-medium { --tw-font-weight: var(--font-weight-medium);font-weight: var(--font-weight-medium); }
+.figma-home .font-normal { --tw-font-weight: var(--font-weight-normal);font-weight: var(--font-weight-normal); }
+.figma-home .font-semibold { --tw-font-weight: var(--font-weight-semibold);font-weight: var(--font-weight-semibold); }
+.figma-home .tracking-\[-\.06em\] { --tw-tracking: -.06em;letter-spacing: -.06em; }
+.figma-home .tracking-\[\.075em\] { --tw-tracking: .075em;letter-spacing: .075em; }
+.figma-home .tracking-\[\.095em\] { --tw-tracking: .095em;letter-spacing: .095em; }
+.figma-home .tracking-tight { --tw-tracking: var(--tracking-tight);letter-spacing: var(--tracking-tight); }
+.figma-home .tracking-widest { --tw-tracking: var(--tracking-widest);letter-spacing: var(--tracking-widest); }
+.figma-home .break-words { overflow-wrap: break-word; }
+.figma-home .whitespace-nowrap { white-space: nowrap; }
+.figma-home .text-\[\#2e3c65\] { color: #2e3c65; }
+.figma-home .text-\[\#2e3f68\] { color: #2e3f68; }
+.figma-home .text-\[\#3a4265\] { color: #3a4265; }
+.figma-home .text-\[\#5b3339\] { color: #5b3339; }
+.figma-home .text-\[\#392d39\] { color: #392d39; }
+.figma-home .text-\[\#604e51\] { color: #604e51; }
+.figma-home .text-\[\#794f4f\] { color: #794f4f; }
+.figma-home .text-\[\#32252c\] { color: #32252c; }
+.figma-home .text-\[\#48323b\] { color: #48323b; }
+.figma-home .text-\[\#49384b\] { color: #49384b; }
+.figma-home .text-\[\#65374a\] { color: #65374a; }
+.figma-home .text-\[\#65413e\] { color: #65413e; }
+.figma-home .text-\[\#285238\] { color: #285238; }
+.figma-home .text-\[\#553144\] { color: #553144; }
+.figma-home .text-\[\#614740\] { color: #614740; }
+.figma-home .text-\[\#694039\] { color: #694039; }
+.figma-home .text-\[\#754757\] { color: #754757; }
+.figma-home .text-\[\#a54b62\] { color: #a54b62; }
+.figma-home .text-\[\#a36054\] { color: #a36054; }
+.figma-home .text-\[\#a76266\] { color: #a76266; }
+.figma-home .text-\[\#fff5d8\] { color: #fff5d8; }
+.figma-home .text-ink { color: var(--color-ink); }
+.figma-home .text-white { color: var(--color-white); }
+.figma-home .opacity-30 { opacity: 30%; }
+.figma-home .opacity-85 { opacity: 85%; }
+.figma-home .opacity-\[\.13\] { opacity: .13; }
+.figma-home .shadow-\[0_0_0_2px_\#e7bc7d\,0_3px_9px_\#633e4355\] { --tw-shadow: 0 0 0 2px var(--tw-shadow-color, #e7bc7d), 0 3px 9px var(--tw-shadow-color, #633e4355);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-\[0_0_0_3px_\#f3e4be\,0_0_0_4px_\#b68a5e\,0_5px_9px_\#68474444\] { --tw-shadow: 0 0 0 3px var(--tw-shadow-color, #f3e4be), 0 0 0 4px var(--tw-shadow-color, #b68a5e), 0 5px 9px var(--tw-shadow-color, #68474444);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-\[0_2px_0_\#9f6c4a35\] { --tw-shadow: 0 2px 0 var(--tw-shadow-color, #9f6c4a35);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-\[0_2px_0_\#59392325\] { --tw-shadow: 0 2px 0 var(--tw-shadow-color, #59392325);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-\[0_2px_0_\#98675735\] { --tw-shadow: 0 2px 0 var(--tw-shadow-color, #98675735);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-\[0_3px_5px_\#57343a55\] { --tw-shadow: 0 3px 5px var(--tw-shadow-color, #57343a55);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-\[0_8px_17px_\#19213f90\] { --tw-shadow: 0 8px 17px var(--tw-shadow-color, #19213f90);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-inner { --tw-shadow: inset 0 2px 4px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.05));box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .shadow-xl { --tw-shadow: 0 20px 25px -5px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--tw-shadow-color, rgb(0 0 0 / 0.1));box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .ring-2 { --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .ring-3 { --tw-ring-shadow: var(--tw-ring-inset,) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color, currentcolor);box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow); }
+.figma-home .ring-\[\#743857\] { --tw-ring-color: #743857; }
+.figma-home .ring-\[\#efb5ae\] { --tw-ring-color: #efb5ae; }
+.figma-home .ring-offset-1 { --tw-ring-offset-width: 1px;--tw-ring-offset-shadow: var(--tw-ring-inset,) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color); }
+.figma-home .drop-shadow-\[0_9px_13px_\#142147a0\] { --tw-drop-shadow-size: drop-shadow(0 9px 13px var(--tw-drop-shadow-color, #142147a0));--tw-drop-shadow: var(--tw-drop-shadow-size);filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,); }
+.figma-home .filter { filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,); }
+.figma-home .transition { transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));transition-duration: var(--tw-duration, var(--default-transition-duration)); }
+.figma-home .\[clip-path\:polygon\(0_0\,100\%_0\,81\%_50\%\,100\%_100\%\,0_100\%\)\] { clip-path: polygon(0 0,100% 0,81% 50%,100% 100%,0 100%); }
+.figma-home .\[clip-path\:polygon\(0_0\,100\%_0\,100\%_100\%\,0_100\%\,19\%_50\%\)\] { clip-path: polygon(0 0,100% 0,100% 100%,0 100%,19% 50%); }
+.figma-home .\[transform-box\:fill-box\] { transform-box: fill-box; }
+.figma-home .backdrop\:bg-\[\#14213d\]\/65::backdrop { background-color: color-mix(in oklab, #14213d 65%, transparent); }
+.figma-home .before\:pointer-events-none::before { content: var(--tw-content);pointer-events: none; }
+.figma-home .before\:absolute::before { content: var(--tw-content);position: absolute; }
+.figma-home .before\:inset-\[4px\]::before { content: var(--tw-content);inset: 4px; }
+.figma-home .before\:rounded-\[inherit\]::before { content: var(--tw-content);border-radius: inherit; }
+.figma-home .before\:border::before { content: var(--tw-content);border-style: var(--tw-border-style);border-width: 1px; }
+.figma-home .before\:border-dashed::before { content: var(--tw-content);--tw-border-style: dashed;border-style: dashed; }
+.figma-home .before\:border-current\/45::before { content: var(--tw-content);border-color: currentcolor; }
+@supports (color: color-mix(in lab, red, red)) {
+.figma-home .before\:border-current\/45::before { border-color: color-mix(in oklab, currentcolor 45%, transparent); }
+}
+@media (hover: hover) {
+.figma-home .hover\:-translate-y-0\.5:hover { --tw-translate-y: calc(var(--spacing) * -0.5);translate: var(--tw-translate-x) var(--tw-translate-y); }
+}
+@media (hover: hover) {
+.figma-home .hover\:border-\[\#694d55\]:hover { border-color: #694d55; }
+}
+@media (hover: hover) {
+.figma-home .hover\:bg-\[\#f8e4aa\]:hover { background-color: #f8e4aa; }
+}
+@media (hover: hover) {
+.figma-home .hover\:text-\[\#963f5c\]:hover { color: #963f5c; }
+}
+@media (hover: hover) {
+.figma-home .hover\:brightness-105:hover { --tw-brightness: brightness(105%);filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,); }
+}
+.figma-home .focus-visible\:outline-2:focus-visible { outline-style: var(--tw-outline-style);outline-width: 2px; }
+.figma-home .focus-visible\:-outline-offset-4:focus-visible { outline-offset: calc(4px * -1); }
+.figma-home .focus-visible\:outline-\[\#f8d98b\]:focus-visible { outline-color: #f8d98b; }
+.figma-home .active\:translate-y-px:active { --tw-translate-y: 1px;translate: var(--tw-translate-x) var(--tw-translate-y); }
+@media (width >= 1120px) {
+.figma-home .min-\[1120px\]\:flex { display: flex; }
+}
+@media (width >= 1120px) {
+.figma-home .min-\[1120px\]\:hidden { display: none; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:inline-block { display: inline-block; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:inline-flex { display: inline-flex; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:size-\[95px\] { width: 95px;height: 95px; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:min-h-\[444px\] { min-height: 444px; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:max-w-\[255px\] { max-width: 255px; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:gap-5 { gap: calc(var(--spacing) * 5); }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:p-7 { padding: calc(var(--spacing) * 7); }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:px-7 { padding-inline: calc(var(--spacing) * 7); }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:px-8 { padding-inline: calc(var(--spacing) * 8); }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:text-base { font-size: var(--text-base);line-height: var(--tw-leading, var(--text-base--line-height)); }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:text-\[15px\] { font-size: 15px; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:text-\[31px\] { font-size: 31px; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:text-\[32px\] { font-size: 32px; }
+}
+@media (width >= 40rem) {
+.figma-home .sm\:text-\[38px\] { font-size: 38px; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:hidden { display: none; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:aspect-\[1\.28\] { aspect-ratio: 1.28; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:min-h-\[445px\] { min-height: 445px; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:w-\[110px\] { width: 110px; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width >= 48rem) {
+.figma-home .md\:flex-row { flex-direction: row; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:items-center { align-items: center; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:gap-4 { gap: calc(var(--spacing) * 4); }
+}
+@media (width >= 48rem) {
+.figma-home .md\:px-4 { padding-inline: calc(var(--spacing) * 4); }
+}
+@media (width >= 48rem) {
+.figma-home .md\:text-\[26px\] { font-size: 26px; }
+}
+@media (width >= 48rem) {
+.figma-home .md\:text-\[30px\] { font-size: 30px; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:flex { display: flex; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:hidden { display: none; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:inline-block { display: inline-block; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:aspect-auto { aspect-ratio: auto; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:min-h-\[55px\] { min-height: 55px; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:min-h-\[305px\] { min-height: 305px; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:min-w-\[172px\] { min-width: 172px; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:grid-cols-\[minmax\(0\,1fr\)_114px\] { grid-template-columns: minmax(0,1fr) 114px; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:content-center { align-content: center; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:gap-2 { gap: calc(var(--spacing) * 2); }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:gap-4 { gap: calc(var(--spacing) * 4); }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:gap-8 { gap: calc(var(--spacing) * 8); }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:px-7 { padding-inline: calc(var(--spacing) * 7); }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:px-\[6\.1\%\] { padding-inline: 6.1%; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:text-\[30px\] { font-size: 30px; }
+}
+@media (width >= 64rem) {
+.figma-home .lg\:text-\[36px\] { font-size: 36px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:min-h-\[319px\] { min-height: 319px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:min-h-\[444px\] { min-height: 444px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:min-h-\[462px\] { min-height: 462px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:w-\[120px\] { width: 120px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:min-w-0 { min-width: calc(var(--spacing) * 0); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:min-w-\[210px\] { min-width: 210px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:grid-cols-\[minmax\(0\,1fr\)_122px\] { grid-template-columns: minmax(0,1fr) 122px; }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:gap-3 { gap: calc(var(--spacing) * 3); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:gap-7 { gap: calc(var(--spacing) * 7); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:px-4 { padding-inline: calc(var(--spacing) * 4); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:px-8 { padding-inline: calc(var(--spacing) * 8); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:px-9 { padding-inline: calc(var(--spacing) * 9); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:px-10 { padding-inline: calc(var(--spacing) * 10); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:pt-7 { padding-top: calc(var(--spacing) * 7); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:pb-9 { padding-bottom: calc(var(--spacing) * 9); }
+}
+@media (width >= 80rem) {
+.figma-home .xl\:text-\[42px\] { font-size: 42px; }
+}
+from { transform: scaleY(.65); }
+to { transform: scaleY(1.12); }
+/* Registered custom properties used by Tailwind shadow/transform utilities */
+@property --tw-scale-x { syntax: "*";inherits: false;initial-value: 1; }
+@property --tw-scale-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-scale-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 1;
+}
+@property --tw-rotate-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-rotate-z {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-x {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-skew-y {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-tracking {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-inset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-inset-ring-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-inset-ring-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-ring-inset {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ring-offset-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --tw-ring-offset-color {
+  syntax: "*";
+  inherits: false;
+  initial-value: #fff;
+}
+@property --tw-ring-offset-shadow {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0 0 #0000;
+}
+@property --tw-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-brightness {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-contrast {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-grayscale {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-hue-rotate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-invert {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-saturate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-sepia {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-drop-shadow-size {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-content {
+  syntax: "*";
+  initial-value: "";
+  inherits: false;
+}
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-outline-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+.figma-home, .figma-home *, .figma-home ::before, .figma-home ::after, .figma-home ::backdrop { --tw-scale-x: 1;--tw-scale-y: 1;--tw-scale-z: 1;--tw-rotate-x: initial;--tw-rotate-y: initial;--tw-rotate-z: initial;--tw-skew-x: initial;--tw-skew-y: initial;--tw-border-style: solid;--tw-leading: initial;--tw-font-weight: initial;--tw-tracking: initial;--tw-shadow: 0 0 #0000;--tw-shadow-color: initial;--tw-shadow-alpha: 100%;--tw-inset-shadow: 0 0 #0000;--tw-inset-shadow-color: initial;--tw-inset-shadow-alpha: 100%;--tw-ring-color: initial;--tw-ring-shadow: 0 0 #0000;--tw-inset-ring-color: initial;--tw-inset-ring-shadow: 0 0 #0000;--tw-ring-inset: initial;--tw-ring-offset-width: 0px;--tw-ring-offset-color: #fff;--tw-ring-offset-shadow: 0 0 #0000;--tw-blur: initial;--tw-brightness: initial;--tw-contrast: initial;--tw-grayscale: initial;--tw-hue-rotate: initial;--tw-invert: initial;--tw-opacity: initial;--tw-saturate: initial;--tw-sepia: initial;--tw-drop-shadow: initial;--tw-drop-shadow-color: initial;--tw-drop-shadow-alpha: 100%;--tw-drop-shadow-size: initial;--tw-content: "";--tw-translate-x: 0;--tw-translate-y: 0;--tw-translate-z: 0;--tw-outline-style: solid; }

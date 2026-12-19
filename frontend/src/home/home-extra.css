@@ -1,0 +1,559 @@
+/* ==========================================================================
+   PSL2Speech Translator Home - interactive states & panels
+   Everything here is scoped under .figma-home so it never leaks into the
+   workspace. Only behaviour that the static Figma export could not contain
+   (pressed states, mobile menu, chat/story panels, connection bar) lives here.
+   ========================================================================== */
+
+.figma-home :focus-visible {
+  outline: 2px solid #8a5a1f;
+  outline-offset: 2px;
+}
+
+.figma-home [tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ---------- Camera toggles ---------- */
+.figma-home .fh-cam-toggle {
+  cursor: pointer;
+}
+
+.figma-home .fh-tool-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.figma-home .fh-cam-toggle[aria-pressed="true"] {
+  border-color: #694d55;
+  background-color: #f3cf8d;
+  box-shadow: inset 0 2px 4px rgba(104, 71, 68, 0.28);
+  transform: translateY(1px);
+}
+
+.figma-home .fh-remove-upload {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: #a44e69;
+  color: #fff5d8;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(89, 57, 35, 0.25);
+}
+
+.figma-home .fh-remove-upload:hover {
+  background: #873c58;
+}
+
+.figma-home .fh-preview-video {
+  background: #262638;
+}
+
+/* ---------- Output card controls ---------- */
+.figma-home .fh-play {
+  cursor: pointer;
+}
+
+.figma-home .fh-play[aria-pressed="true"] {
+  background-color: #f8e4aa;
+  box-shadow: 0 0 0 3px #f3e4be, 0 0 0 4px #b68a5e, inset 0 2px 5px rgba(104, 71, 68, 0.3);
+}
+
+.figma-home .fh-speak-toggle {
+  cursor: pointer;
+  width: 100%;
+}
+
+.figma-home .fh-speak-toggle[aria-pressed="true"] {
+  color: #963f5c;
+}
+
+.figma-home .fh-speak-toggle[aria-pressed="true"] .fh-star {
+  color: #a44e69;
+}
+
+.figma-home .fh-copy,
+.figma-home .fh-save {
+  cursor: pointer;
+}
+
+.figma-home .fh-status-ur {
+  font-family: var(--font-urdu);
+  line-height: 1.95;
+  padding-top: 2px;
+}
+
+/* ---------- Quick Talk tiles ---------- */
+.figma-home .fh-quick-strip {
+  scrollbar-width: thin;
+  scrollbar-color: #c9a27a rgba(201, 162, 122, 0.16);
+  padding-bottom: 5px;
+}
+
+.figma-home .fh-quick-strip::-webkit-scrollbar {
+  height: 7px;
+}
+
+.figma-home .fh-quick-strip::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgba(201, 162, 122, 0.16);
+}
+
+.figma-home .fh-quick-strip::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #c9a27a;
+}
+
+.figma-home .fh-tile {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.figma-home .fh-tile[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px #2e3c65, 0 2px 0 rgba(159, 108, 74, 0.22);
+  transform: translateY(1px);
+}
+
+/* ---------- Navigation buttons ---------- */
+.figma-home .fh-nav-btn {
+  cursor: pointer;
+}
+
+/* ---------- Mobile menu ---------- */
+.figma-home .fh-mobile-menu {
+  display: none;
+  border-top: 1px solid rgba(186, 139, 88, 0.55);
+  background: #f8f5ea;
+  padding: 12px 16px 16px;
+}
+
+.figma-home .fh-mobile-menu.open {
+  display: block;
+}
+
+.figma-home .fh-mobile-menu-grid {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.figma-home .fh-mobile-menu-grid > * {
+  width: 100%;
+}
+
+@media (min-width: 1120px) {
+  .figma-home .fh-mobile-menu.open {
+    display: none;
+  }
+}
+
+/* ---------- Dialog shared ---------- */
+.figma-home dialog::backdrop {
+  background-color: rgba(20, 33, 61, 0.65);
+}
+
+.figma-home .fh-dialog-title-ur {
+  font-family: var(--font-urdu);
+  line-height: 1.95;
+  font-size: 24px;
+  font-weight: 700;
+  padding-top: 4px;
+}
+
+.figma-home .fh-dialog-sub {
+  display: block;
+  color: #754757;
+  font-size: 15px;
+}
+
+.figma-home .fh-close-btn {
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.figma-home .fh-close-btn:hover {
+  background: #f5e6c4;
+  transform: rotate(6deg);
+}
+
+.figma-home .fh-empty {
+  margin-top: 4px;
+  padding: 18px 12px;
+  text-align: center;
+  color: #6b4a4a;
+  border: 1px dashed #c9a27a;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.35);
+  font-size: 14px;
+}
+
+.figma-home .fh-phrase-btn {
+  cursor: pointer;
+}
+
+.figma-home .fh-phrase-btn:hover {
+  background-color: #fbefc9 !important;
+}
+
+.figma-home .fh-dialog-note {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed #b88c69;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6b4a4a;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.figma-home .fh-dialog-note svg {
+  margin-top: 2px;
+  color: #a44e69;
+}
+
+.figma-home .fh-phrase-list {
+  max-height: 46dvh;
+  overflow-y: auto;
+  padding: 2px 4px 4px 2px;
+}
+
+/* ---------- Two-Way Chat ---------- */
+.figma-home .fh-chat-intro {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #5b3d3d;
+}
+
+.figma-home .fh-chat-log {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 232px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px dashed #b88c69;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.figma-home .fh-bubble {
+  max-width: 86%;
+  padding: 8px 11px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  box-shadow: 0 1px 0 rgba(89, 57, 35, 0.12);
+}
+
+.figma-home .fh-bubble-listener {
+  align-self: flex-end;
+  background: #dbe7f6;
+  border: 1px solid #9fb6d6;
+  color: #25385c;
+  border-bottom-right-radius: 4px;
+}
+
+.figma-home .fh-bubble-signer {
+  align-self: flex-start;
+  background: #f8e7b4;
+  border: 1px solid #c9a460;
+  color: #4a2f38;
+  border-bottom-left-radius: 4px;
+}
+
+.figma-home .fh-bubble-who {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  opacity: 0.66;
+  margin-bottom: 2px;
+}
+
+.figma-home .fh-bubble-urdu {
+  display: block;
+  font-family: var(--font-urdu);
+  direction: rtl;
+  line-height: 1.95;
+  font-size: 16px;
+  text-align: right;
+}
+
+.figma-home .fh-bubble-en {
+  opacity: 0.8;
+}
+
+.figma-home .fh-chat-chips {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.figma-home .fh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(119, 84, 60, 0.35);
+  background: #f7df9b;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: #3f2d36;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(89, 57, 35, 0.18);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.figma-home .fh-chip:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.figma-home .fh-chip-urdu {
+  font-family: var(--font-urdu);
+  line-height: 1.95;
+  padding: 0 2px;
+}
+
+.figma-home .fh-chat-form {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.figma-home .fh-chat-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #a48469;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #2b2430;
+}
+
+.figma-home .fh-chat-input::placeholder {
+  color: #8b7069;
+}
+
+.figma-home .fh-chat-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6b4a4a;
+}
+
+/* ---------- Cultural Stories ---------- */
+.figma-home .fh-stories {
+  margin-top: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.figma-home .fh-story {
+  border: 1px solid #c9a27a;
+  border-radius: 18px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.45);
+  display: grid;
+  gap: 8px;
+}
+
+.figma-home .fh-story-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.figma-home .fh-story-art {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #f7df9b;
+  border: 1px solid rgba(119, 84, 60, 0.3);
+  box-shadow: 0 2px 0 rgba(89, 57, 35, 0.12);
+}
+
+.figma-home .fh-story:nth-child(2) .fh-story-art {
+  background: #c4e0e9;
+}
+
+.figma-home .fh-story:nth-child(3) .fh-story-art {
+  background: #f0c6d5;
+}
+
+.figma-home .fh-story h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: #2e3c65;
+  line-height: 1.25;
+}
+
+.figma-home .fh-story .fh-story-urdu {
+  display: block;
+  font-family: var(--font-urdu);
+  direction: rtl;
+  line-height: 1.95;
+  color: #754757;
+  font-size: 15px;
+  text-align: left;
+}
+
+.figma-home .fh-story .fh-story-urdu-title {
+  font-family: var(--font-urdu);
+  line-height: 1.95;
+  font-size: 18px;
+  font-weight: 700;
+  color: #2e3c65;
+}
+
+.figma-home .fh-story .fh-story-en-sub {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: #754757;
+}
+
+.figma-home .fh-story p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #4c3a3d;
+}
+
+.figma-home .fh-story p.fh-story-urdu-body {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  text-align: right;
+  line-height: 2.05;
+  font-size: 14.5px;
+}
+
+.figma-home .fh-story-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(119, 84, 60, 0.35);
+  background: #f4d68a;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  color: #33252f;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(89, 57, 35, 0.16);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.figma-home .fh-story-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.figma-home .fh-story-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.figma-home .fh-story-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Connection bar (backend wiring status) ---------- */
+.figma-home .fh-conn {
+  border-top: 1px dashed #d9bf9b;
+  background: #fcf4df;
+  padding: 11px 18px 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  color: #5d4a4c;
+  text-align: center;
+}
+
+.figma-home .fh-conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #7c9548;
+  box-shadow: 0 0 0 3px rgba(124, 149, 72, 0.2);
+  flex: none;
+}
+
+.figma-home .fh-conn-dot.is-guest {
+  background: #c7953c;
+  box-shadow: 0 0 0 3px rgba(199, 149, 60, 0.2);
+}
+
+.figma-home .fh-conn-dot.is-offline {
+  background: #b9586a;
+  box-shadow: 0 0 0 3px rgba(185, 88, 106, 0.18);
+}
+
+.figma-home .fh-conn-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+}
+
+.figma-home .fh-conn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  color: #963f5c;
+  cursor: pointer;
+}
+
+.figma-home .fh-conn-link:hover {
+  text-decoration: underline;
+}
+
+.figma-home .fh-conn-note {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: #8a4a5c;
+}
+
+/* Respect users who prefer less motion while keeping the layout intact */
+@media (prefers-reduced-motion: reduce) {
+  .figma-home .fh-tile,
+  .figma-home .fh-chip,
+  .figma-home .fh-story-btn,
+  .figma-home .fh-close-btn {
+    transition: none;
+  }
+}
