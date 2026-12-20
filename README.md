@@ -588,8 +588,55 @@ Key variables:
 | `PSL_TTS_TIMEOUT` | `15` | Seconds before an online speech request is abandoned and the browser fallback is used |
 | `TRUST_PROXY` | `false` | Only enable behind a trusted reverse proxy |
 | `DOCS_ENABLED` | `true` | Serves `/api/docs` and `/api/openapi.json` |
+| `FRONTEND_DIST` | empty | Built SPA directory served by FastAPI at `/` (auto-detects `../frontend/dist`; set to `/app/frontend/dist` in the Docker image) |
+| `RENDER_EXTERNAL_HOSTNAME` | empty (set by Render) | Automatically added to the `TrustedHost` allowlist |
 
 Frontend settings live in `frontend/.env`: `VITE_API_URL` (empty = use same-origin `/api`).
+
+---
+
+## Deploying the full app online (single origin)
+
+The GitHub Pages workflow in `.github/workflows/deploy.yml` publishes only static files, so it
+cannot run FastAPI — login, live sessions and the neural Urdu voice need the backend on a public
+HTTPS URL. The recommended deployment serves the built frontend **and** `/api` from one FastAPI
+origin, which keeps cookies, CSRF and speech same-origin.
+
+- **Docker image** (`Dockerfile`, `.dockerignore`): builds `frontend/` with Node 22 into
+  `/app/frontend/dist`, installs `backend/requirements.txt` on Python 3.13, and starts Uvicorn on
+  `$PORT`. FastAPI serves the SPA at `/`, hashed assets at `/assets`, and `/api/*` unchanged.
+- **Render Blueprint** (`render.yaml`): a Docker web service named `psl2speech` with `ENV=production`,
+  generated `SECRET_KEY`/`JWT_SECRET`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`,
+  `PSL_TTS_ENABLED=true`, `PSL_ENGINE_ENABLED=false` (the local KRR engine is optional) and
+  `SEED_DEMO_DATA=true`.
+
+Steps:
+
+1. Push this repository to GitHub (`main`).
+2. In Render: **New + → Blueprint → select the repository → Apply**. Render builds the Dockerfile
+   and exposes `https://<service>.onrender.com` (the hostname from `RENDER_EXTERNAL_HOSTNAME` is
+   trusted automatically). Health check: `https://<service>.onrender.com/api/health`.
+3. Open the Render URL — the translator home loads, **Play / Speak Aloud** calls
+   `/api/public/tts` on the same origin, and the demo accounts work.
+
+Storage notes: the free Render plan has an ephemeral filesystem, so the seeded demo data is
+recreated when the instance restarts/deploys, and newly registered accounts do not survive a
+spin-down. For durable accounts attach a persistent disk (the commented `disk:` block in
+`render.yaml`) and set `DATABASE_URL=sqlite:////var/data/psl2speech.db`; then set
+`SEED_DEMO_DATA=false` once your own developer account exists. The KRR engine is not in the
+image; deploy `psl_prototype_fixed/psl_prototype` separately and set `PSL_ENGINE_URL` /
+`PSL_ENGINE_API_KEY` and `PSL_ENGINE_ENABLED=true` if you need sentence building online.
+
+Test the single-origin mode locally without Docker:
+
+```powershell
+cd PSL2Speech_Web\frontend; npm.cmd run build
+cd ..\backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# open http://127.0.0.1:8000/ (FastAPI serves the built frontend + API)
+```
+
+The old GitHub Pages URL remains a static-only preview. Once the Render URL exists, share that
+URL (or point the Pages workflow at it) so the voice and login work for visitors.
 
 ---
 
@@ -605,7 +652,8 @@ Frontend settings live in `frontend/.env`: `VITE_API_URL` (empty = use same-orig
 - [ ] Move from SQLite to a server database if concurrent writers are expected; keep the audit
       triggers.
 - [ ] Restrict `ALLOWED_ORIGINS` and `ALLOWED_HOSTS` to real hostnames; disable `/api/docs` if not
-      wanted.
+      wanted. (On Render, `RENDER_EXTERNAL_HOSTNAME` is trusted automatically; same-origin serving
+      needs no CORS origin entry.)
 - [ ] Add email verification / password reset delivery (`REQUIRE_EMAIL_VERIFICATION` is reserved;
       no mail transport is wired in this demo).
 - [ ] Keep the KRR engine bound to loopback (`127.0.0.1:8100`) or an internal network, set a
@@ -642,6 +690,7 @@ Frontend settings live in `frontend/.env`: `VITE_API_URL` (empty = use same-orig
 | Login fails with "temporarily locked" | 5 failed attempts; wait `LOCKOUT_MINUTES` or delete `psl2speech.db` to reset |
 | 2FA codes are rejected right after enabling | The same TOTP code cannot be reused within its window — wait for the next 30 s code |
 | Urdu pronunciation sounds like an English speaker | The browser fallback voice is being used because the backend neural speech service is unreachable. Check `PSL_TTS_ENABLED=true` and internet access, and that `GET /api/health` reports `"tts":{"enabled":true}`; then reload. The primary path uses `POST /api/public/tts` (`ur-PK-UzmaNeural` / `ur-PK-AsadNeural`). To improve the browser fallback too, install an Urdu voice: **Windows Settings → Time & language → Language & region → Add a language → Urdu (Pakistan) → Language options → Speech**, then reopen the browser |
+| Voice works on localhost but not on GitHub Pages | Pages hosts only the static frontend and returns `405` for `POST /api/public/tts`. Deploy the backend (see **Deploying the full app online**) and use the Render URL, or run the built frontend from FastAPI (`http://127.0.0.1:8000/`) |
 | Home Quick Talk does not show a phrase you added | The home only loads **verified** entries from `/api/public/vocabulary` — verify the entry as a PSL Expert and reload |
 | Home shows “offline phrases” notice | The backend was unreachable when the page loaded; built-in fallback phrases are used. Start the backend and reload |
 | Home footer says “Your role reviews sessions in the workspace.” | Listeners and experts have read-only roles; only signers, collectors and developers (`session:start`) record demo phrases. Browse the home normally |

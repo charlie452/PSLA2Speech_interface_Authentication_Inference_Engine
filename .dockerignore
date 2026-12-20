@@ -1,0 +1,21 @@
+.git
+.github
+.gitignore
+docker-compose*.yml
+*.log
+
+# Python
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+.venv
+backend/.venv
+backend/.env
+backend/psl2speech.db
+backend/tests
+
+# Node / frontend build is rebuilt inside the image
+**/node_modules
+frontend/node_modules
+frontend/dist
+frontend/.env

@@ -89,6 +89,15 @@ class Settings(BaseSettings):
     trust_proxy: bool = False
     docs_enabled: bool = True
 
+    # Static frontend (single-origin production deployment) -------------------
+    # Empty = serve ../frontend/dist automatically when it exists. Assets and
+    # SPA routes are served by FastAPI, so the API, cookies and speech share one
+    # origin and no CORS/cross-site cookie setup is needed.
+    frontend_dist: str = ""
+    # Render sets this automatically for web services; it is added to the
+    # TrustedHost allowlist so httpx/host checks accept the public hostname.
+    render_external_hostname: str = ""
+
     @field_validator("allowed_origins", "allowed_hosts", mode="before")
     @classmethod
     def _split_list(cls, value: object) -> object:

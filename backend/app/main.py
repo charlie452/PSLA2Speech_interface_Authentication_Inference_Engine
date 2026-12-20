@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import get_settings
@@ -84,6 +86,24 @@ class DefaultRateLimitMiddleware:
         await self.app(scope, receive, send)
 
 
+def _frontend_directory(settings) -> Path | None:  # type: ignore[no-untyped-def]
+    """Return the built SPA directory when it contains an index.html."""
+    if settings.frontend_dist:
+        candidate = Path(settings.frontend_dist).expanduser()
+    else:
+        candidate = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    try:
+        candidate = candidate.resolve()
+    except OSError:
+        return None
+    return candidate if (candidate / "index.html").is_file() else None
+
+
+def _index_response(frontend_dir: Path) -> FileResponse:
+    # The HTML shell references hashed assets; never cache it so deployments update immediately.
+    return FileResponse(frontend_dir / "index.html", headers={"Cache-Control": "no-cache"})
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
 
@@ -111,7 +131,10 @@ def create_app() -> FastAPI:
         expose_headers=["X-Request-ID", "Retry-After"],
         max_age=600,
     )
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+    allowed_hosts = list(settings.allowed_hosts)
+    if settings.render_external_hostname and settings.render_external_hostname not in allowed_hosts:
+        allowed_hosts.append(settings.render_external_hostname)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
     app.add_middleware(DefaultRateLimitMiddleware)
     app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
@@ -127,14 +150,50 @@ def create_app() -> FastAPI:
     app.include_router(live.router, prefix=prefix)
     app.include_router(inference.router, prefix=prefix)
 
-    @app.get("/", include_in_schema=False)
-    def root() -> dict:
-        return {
-            "service": settings.app_name,
-            "version": "1.0.0",
-            "docs": f"{prefix}/docs" if settings.docs_enabled else None,
-            "health": f"{prefix}/health",
-        }
+    frontend_dir = _frontend_directory(settings)
+    if frontend_dir is not None:
+        assets_dir = frontend_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount(
+                "/assets",
+                StaticFiles(directory=str(assets_dir)),
+                name="frontend-assets",
+            )
+
+        @app.get("/", include_in_schema=False)
+        def frontend_root() -> FileResponse:
+            return _index_response(frontend_dir)
+
+        api_slug = settings.api_prefix.strip("/")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def frontend_fallback(full_path: str) -> FileResponse:
+            # Never let unknown API paths fall through to the SPA shell.
+            if api_slug and full_path.split("/", 1)[0] == api_slug:
+                raise HTTPException(status_code=404, detail="Not Found")
+            if full_path:
+                candidate = (frontend_dir / full_path).resolve()
+                try:
+                    candidate.relative_to(frontend_dir)
+                except ValueError as exc:
+                    raise HTTPException(status_code=404, detail="Not Found") from exc
+                if candidate.is_file():
+                    return FileResponse(candidate)
+                # Missing files (e.g. a stale hashed asset) should 404 instead of returning HTML.
+                if Path(full_path).suffix:
+                    raise HTTPException(status_code=404, detail="Not Found")
+            return _index_response(frontend_dir)
+
+    else:
+
+        @app.get("/", include_in_schema=False)
+        def root() -> dict:
+            return {
+                "service": settings.app_name,
+                "version": "1.0.0",
+                "docs": f"{prefix}/docs" if settings.docs_enabled else None,
+                "health": f"{prefix}/health",
+            }
 
     return app
 
