@@ -187,7 +187,7 @@ def recognize_with_engine(
 ) -> RecognitionEngineOut:
     """Run top-k word candidates through the prototype's KRR engine and store the result.
 
-    The PSL prototype (``psl_prototype_fixed``) produces top-k word guesses; this
+    The PSL prototype (``psl_prototype_final``) produces top-k word guesses; this
     endpoint forwards them to its Prolog knowledge base, which re-ranks the
     combinations, builds the English + Urdu sentence and reports unused words. The
     result is persisted exactly like a simulator event so FR-08 holds: a below

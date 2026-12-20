@@ -9,7 +9,7 @@ semester project.
 | Frontend | React 18 + React Router 6 + Vite 6 (plain CSS design system, no UI kit) |
 | Design | Figma Make “PSL2Speech Website” folk-art / bilingual theme across the public home, auth screens and workspace |
 | Backend | FastAPI + SQLAlchemy 2 + SQLite (`backend/psl2speech.db`) |
-| Inference | PSL prototype in `..\psl_prototype_fixed\psl_prototype` — Bi-GRU classifier + Prolog KRR engine (25-word vocabulary) called over HTTP on port 8100 |
+| Inference | PSL prototype in `..\psl_prototype_final\psl_prototype` — Bi-GRU classifier + Prolog KRR engine (25-word vocabulary) called over HTTP on port 8100 |
 | Auth & security | Argon2id, JWT access tokens, rotating refresh cookies + CSRF, TOTP 2FA, RBAC, lockout, rate limits, append-only audit log |
 
 > **Design:** the public translator home (`/`) is the **“PSL2Speech Website”** Figma Make design:
@@ -78,7 +78,7 @@ semester project.
   Each event records per-stage timings against the ≤ 2 s latency target. Past sessions and
   transcripts are reviewable by listeners, experts, collectors and developers.
 - **Inference engine integration** — the Live session page has an **Inference engine** card that
-  talks to the PSL prototype (`psl_prototype_fixed`) running as a local KRR service:
+  talks to the PSL prototype (`psl_prototype_final`) running as a local KRR service:
   - Shows **Online/Offline** status, the engine URL and its 25-word vocabulary with Urdu labels.
   - **Build sentence** sends the selected words (max 8) to the Prolog knowledge base and displays
     the English sentence, Urdu sentence, semantic frame, whether KRR re-ranked the words and any
@@ -247,7 +247,7 @@ cd PSL2Speech_Web
 .\run_engine.cmd
 ```
 
-Runs `..\psl_prototype_fixed\psl_prototype\api\server.py` with the backend virtualenv on
+Runs `..\psl_prototype_final\psl_prototype\api\server.py` with the backend virtualenv on
 <http://127.0.0.1:8100>. Check <http://127.0.0.1:8100/health> → `{"status":"ok"}`. The backend
 reads its URL from `PSL_ENGINE_URL` (default `http://127.0.0.1:8100`). To require a shared key, set
 `$env:PSL_API_KEY = "your-long-random-key"` before `.\run_engine.cmd` and put the same value in
@@ -514,7 +514,7 @@ To add or edit phrases on the translator home, sign in as a Collector, add or co
   Engine failures are reported as a clean `503` (or `"available": false` in the status snapshot), not
   a stack trace. The router requires a signed-in access token even though the local engine bind is
   loopback-only. The engine's vocabulary lives in
-  `psl_prototype_fixed\psl_prototype\config.py` (`WORDS`, 25 signs with Urdu labels and domains).
+  `psl_prototype_final\psl_prototype\config.py` (`WORDS`, 25 signs with Urdu labels and domains).
 - **Dependencies** (`app/security/deps.py`): `get_current_user` decodes the bearer token, loads the
   user, rejects inactive accounts, checks the `pwd` microsecond stamp, and re-checks the current role
   from the database on every request (so role changes take effect immediately);
@@ -674,7 +674,7 @@ builds the Dockerfile and exposes `https://<service>.onrender.com` (the hostname
 
 Storage notes: the free Render plan is also ephemeral; for durable accounts attach a persistent disk
 (the commented `disk:` block in `render.yaml`) and set `DATABASE_URL=sqlite:////var/data/psl2speech.db`.
-The KRR engine is not in the image; deploy `psl_prototype_fixed/psl_prototype` separately and set
+The KRR engine is not in the image; deploy `psl_prototype_final/psl_prototype` separately and set
 `PSL_ENGINE_URL` / `PSL_ENGINE_API_KEY` and `PSL_ENGINE_ENABLED=true` if you need sentence building online.
 
 ### Test single-origin mode locally

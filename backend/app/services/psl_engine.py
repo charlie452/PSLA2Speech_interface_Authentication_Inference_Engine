@@ -1,4 +1,4 @@
-"""HTTP client for the PSL prototype inference engine (``psl_prototype_fixed``).
+"""HTTP client for the PSL prototype inference engine (``psl_prototype_final``).
 
 The engine runs as its own small FastAPI service (``api.server:app`` on port 8100 by
 default). It wraps the prototype's founder knowledge base written in Prolog: word

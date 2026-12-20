@@ -792,7 +792,7 @@ export default function LiveSessionPage() {
               <div>
                 <h3 className="card-title">Inference engine</h3>
                 <p className="card-subtitle">
-                  PSL prototype KRR engine · <code>psl_prototype_fixed</code>
+                  PSL prototype KRR engine · <code>psl_prototype_final</code>
                 </p>
               </div>
               <span
@@ -1007,7 +1007,7 @@ export default function LiveSessionPage() {
               <li>Low-confidence or unknown signs are logged but never spoken.</li>
               <li>Every event stores per-stage timings so the ≤ 2 s target (NFR-01) can be checked.</li>
               <li>
-                The backend calls the KRR engine from <code>psl_prototype_fixed</code> to build English + Urdu
+                The backend calls the KRR engine from <code>psl_prototype_final</code> to build English + Urdu
                 sentences from recognised words; camera classification needs a trained model, so the simulator and
                 engine word builder stand in for the classifier.
               </li>

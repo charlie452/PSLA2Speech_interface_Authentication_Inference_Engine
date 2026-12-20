@@ -345,7 +345,7 @@ than 32 characters, or are equal, or if `COOKIE_SECURE` is false.
 
 ### 6.9 Inference engine integration (PSL prototype KRR service)
 
-The prototype in `..\psl_prototype_fixed\psl_prototype` runs as a separate local FastAPI service
+The prototype in `..\psl_prototype_final\psl_prototype` runs as a separate local FastAPI service
 (`api/server.py`, started by `run_engine.ps1` / `run_engine.cmd` on `127.0.0.1:8100`). The backend
 calls it from `app/services/psl_engine.py` using Python's `urllib` over HTTP; it does not import
 Torch, MediaPipe or OpenCV, and the browser never talks to the engine.

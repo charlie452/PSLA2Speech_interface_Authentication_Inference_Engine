@@ -295,7 +295,7 @@ RecognizeResult:
 ## 8. Inference engine (`/api/inference`)
 
 All routes require a valid access token (any signed-in role) and are covered by the default
-per-IP rate limit. They proxy the local PSL prototype KRR service (`psl_prototype_fixed`) — the
+per-IP rate limit. They proxy the local PSL prototype KRR service (`psl_prototype_final`) — the
 backend talks HTTP to `PSL_ENGINE_URL` (default `http://127.0.0.1:8100`), sending
 `X-API-Key: <PSL_ENGINE_API_KEY>` when configured. The browser never calls the engine directly.
 
@@ -330,7 +330,7 @@ Example `/api/inference/interpret` response (Urdu omitted here for brevity):
 
 `valid` means the Prolog knowledge base matched a semantic frame; `frame` is that frame (or a
 `fallback(...)` when only a word list could be rendered). The prototype's 25-word vocabulary comes
-from `psl_prototype_fixed/psl_prototype/config.py` (`WORDS`: word id, Urdu label, domain). A `503`
+from `psl_prototype_final/psl_prototype/config.py` (`WORDS`: word id, Urdu label, domain). A `503`
 response carries `{"detail": "..."}` with a human-readable reason (disabled, unreachable, timed out
 or rejected by the engine) and never includes a stack trace.
 

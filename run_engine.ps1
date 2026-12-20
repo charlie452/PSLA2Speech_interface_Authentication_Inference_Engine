@@ -1,9 +1,9 @@
-# Starts the PSL prototype KRR inference engine (psl_prototype_fixed) on http://127.0.0.1:8100.
+# Starts the PSL prototype KRR inference engine (psl_prototype_final) on http://127.0.0.1:8100.
 # Uses the backend virtualenv (FastAPI + Uvicorn are already installed there) and the
 # SWI-Prolog installation on this machine. Keep this window open while using the app.
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
-$engine = Join-Path $root "..\psl_prototype_fixed\psl_prototype"
+$engine = Join-Path $root "..\psl_prototype_final\psl_prototype"
 $python = Join-Path $root "backend\.venv\Scripts\python.exe"
 
 if (-not (Test-Path $engine)) {
