@@ -11,12 +11,15 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import LiveSession, RecognitionEvent, StageTiming, User, Utterance
 from ..schemas import (
+    EngineCandidate,
     LiveSessionCreate,
     LiveSessionOut,
     RecognitionEngineOut,
     RecognitionEngineRequest,
     RecognitionEventCreate,
     RecognitionEventOut,
+    RecognitionFrameOut,
+    RecognitionFrameRequest,
 )
 from ..security import audit
 from ..security.deps import get_current_user, require_permissions
@@ -288,6 +291,66 @@ def recognize_with_engine(
         reranked=bool(result.get("reranked")),
         timings=timings,
     )
+
+
+@router.post("/{session_id}/realtime/frame", response_model=RecognitionFrameOut)
+def realtime_frame(
+    session_id: str,
+    payload: RecognitionFrameRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> RecognitionFrameOut:
+    """Forward one webcam frame to the engine's live recognizer.
+
+    The engine keeps a segmenter per session id and returns the top-3 candidates
+    when a sign finishes; persisting and speaking still go through ``/recognize``.
+    """
+    session = _owned_session(db, session_id, user, write=True)
+    if session.status != "running":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Session is not running"
+        )
+    try:
+        result = psl_engine.realtime_frame(session.id, payload.image)
+    except psl_engine.EngineError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)
+        )
+    detected: list[EngineCandidate] = []
+    raw_detected = result.get("detected")
+    if isinstance(raw_detected, list):
+        for item in raw_detected:
+            if len(detected) >= 3:
+                break
+            if not isinstance(item, dict):
+                continue
+            word = str(item.get("word") or "").strip().lower()[:32]
+            try:
+                prob = float(item.get("prob"))
+            except (TypeError, ValueError):
+                continue
+            if not word or not word.replace("_", "").isalpha():
+                continue
+            detected.append(EngineCandidate(word=word, prob=min(max(prob, 0.0), 1.0)))
+    return RecognitionFrameOut(
+        signing=bool(result.get("signing")),
+        active=bool(result.get("active")),
+        detected=detected,
+    )
+
+
+@router.post("/{session_id}/realtime/reset")
+def realtime_reset(
+    session_id: str,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    session = _owned_session(db, session_id, user, write=True)
+    try:
+        psl_engine.realtime_reset(session.id)
+    except psl_engine.EngineError:
+        pass
+    return {"status": "ok"}
 
 
 @router.get("", response_model=list[LiveSessionOut])

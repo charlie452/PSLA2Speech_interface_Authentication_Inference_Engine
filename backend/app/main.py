@@ -73,9 +73,11 @@ class DefaultRateLimitMiddleware:
             if path.startswith(settings.api_prefix) and not path.endswith("/health"):
                 client = scope.get("client")
                 ip = client[0] if client else "unknown"
-                retry = limiter.hit(
-                    f"default:{ip}", settings.rate_limit_default, settings.rate_limit_window
-                )
+                if path.endswith("/realtime/frame"):
+                    bucket, limit = f"realtime:{ip}", settings.rate_limit_realtime
+                else:
+                    bucket, limit = f"default:{ip}", settings.rate_limit_default
+                retry = limiter.hit(bucket, limit, settings.rate_limit_window)
                 if retry:
                     response = JSONResponse(
                         {"detail": "Rate limit exceeded. Please slow down."},

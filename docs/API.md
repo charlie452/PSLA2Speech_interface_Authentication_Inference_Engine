@@ -31,7 +31,7 @@ UTC strings. Identifiers are UUID strings.
 | `413` | Request body larger than 2 MiB |
 | `422` | Validation failure. `detail` is either FastAPI's list of field errors or an object such as `{"message": "...", "problems": ["..."]}` (password policy) |
 | `429` | Rate limit exceeded |
-| `503` | Inference engine disabled, unreachable, timed out or returned an invalid response (inference and `/recognize` endpoints only) |
+| `503` | Inference engine disabled, unreachable, timed out, missing ML packages for real-time detection, or returned an invalid response (inference and live engine endpoints only) |
 
 ### Shared object shapes
 
@@ -222,6 +222,8 @@ Signers cannot call `GET /api/signers`, `GET /api/dataset/samples` or `POST /api
 | POST | `/live-sessions/{id}/stop` | Session owner or developer | Marks the session stopped and sets `ended_at`. Idempotent for already-stopped sessions |
 | POST | `/live-sessions/{id}/events` | Session owner or developer; session must be running | Body: `{gloss_output?, confidence (0–1), outcome: accepted｜low_confidence｜out_of_vocabulary, urdu_text?, spoken?, timings?: {stage: ms}}`. **`422`** if `outcome != "accepted"` and `spoken=true` (FR-08) — and also if `outcome == "accepted"` with `confidence` below the session threshold. `409` if the session is stopped. `201` → `{id, live_session_id, gloss_output, confidence, outcome, created_at}` |
 | POST | `/live-sessions/{id}/recognize` | Session owner or Developer (write), session running | Body: `{candidates: [[{word, prob}], …], spoken?}` — 1–8 positions (signed words), each 1–10 candidates, `word` 1–32 lowercase letters/underscores (whitespace and case are normalised), `prob` 0–1. Calls the KRR engine's `/sentence`, applies the session threshold and stores the event/utterance/timings. `201` → RecognizeResult (below). `409` if stopped; `503` if the engine is offline |
+| POST | `/live-sessions/{id}/realtime/frame` | Session owner or Developer (write), session running | Body: `{image}` — base64 JPEG/PNG (data URL prefix allowed, max 1.5 M chars). Forwards the frame to the engine's `/realtime/frame` with the session id as stream id. Returns `{signing, active, detected: [{word, prob}, …]}` where `detected` holds the up to 3 top candidates once a sign finishes (empty while listening/signing). `409` if stopped; `422` if the image is too short; `503` if the engine is offline or lacks the ML packages. Covered by the `RATE_LIMIT_REALTIME` bucket (default 3600 / 5 min per IP) instead of the default limit |
+| POST | `/live-sessions/{id}/realtime/reset` | Session owner or Developer (write) | Drops the engine's segmenter state for this session's stream (best-effort; returns `{"status":"ok"}` even if the engine is offline) |
 | GET | `/live-sessions?status=&limit=20` | access token | With `session:read_all` (listener, collector, expert, developer): all sessions newest first (`status` ∈ `running｜stopped`, `limit` 1–100). Otherwise only your own sessions |
 | GET | `/live-sessions/{id}/transcript` | Owner, or `session:read_all` / `transcript:read_all` | Returns `{session: LiveSessionOut, events: [...]}` ordered by creation time |
 
@@ -307,7 +309,7 @@ backend talks HTTP to `PSL_ENGINE_URL` (default `http://127.0.0.1:8100`), sendin
 | POST | `/inference/sentence` | Body: `{candidates: [[{word, prob}, …], …], use_krr?: true}` (1–8 positions, 1–10 candidates per position, `prob` 0–1, lowercase `word` 1–32 chars, normalised). Returns the engine's best sentence: `valid, coh, frame, en, ur, unused, words, score, logp, reranked, ignored, warnings, alternatives`. `503` when offline |
 
 Engine service HTTP API (default `http://127.0.0.1:8100`; set `PSL_API_KEY` on the engine to require
-`X-API-Key` on `/sentence` and `/interpret`):
+`X-API-Key` on `/sentence`, `/interpret`, `/realtime/frame` and `/realtime/reset`):
 
 | Method | Path | Description |
 | --- | --- | --- |
@@ -316,6 +318,8 @@ Engine service HTTP API (default `http://127.0.0.1:8100`; set `PSL_API_KEY` on t
 | GET | `/vocab` | `{words: ["i", …]}` — word ids only (legacy shape) |
 | POST | `/sentence` | Body: `{candidates: [[{word, prob}], …], use_krr?: true}` → best sentence object |
 | POST | `/interpret` | Body: `{words: [...]}` → interpretation object for a word sequence |
+| POST | `/realtime/frame` | Body: `{stream_id, image}` → `{signing, active, detected}`. Keeps one time-based segmenter per `stream_id`; when a sign ends the clip is classified and the top-3 words are returned. Loads MediaPipe/OpenCV/scikit-learn and `models/psl_model.joblib` lazily; `503` with a readable `detail` if the ML packages are missing, `422` for an undecodable image |
+| POST | `/realtime/reset` | Body: `{stream_id}` → drops that stream's segmenter state (`{"status":"ok"}`) |
 
 Example `/api/inference/interpret` response (Urdu omitted here for brevity):
 

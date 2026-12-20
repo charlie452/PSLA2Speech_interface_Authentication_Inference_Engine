@@ -3739,3 +3739,69 @@ table.data tbody tr:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+.live-detect {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid var(--teal-100);
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.live-detect-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.live-top3 {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.live-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.live-pending-words {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 200px;
+}
+
+.live-pending-words .gloss-chip small {
+  font-size: 10px;
+  opacity: 0.7;
+  font-weight: 500;
+}
+
+.live-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid #d9e4f5;
+  border-radius: 12px;
+  background: #f5f8fe;
+}
+
+.live-preview strong {
+  font-size: 14px;
+}
+
+.live-preview-urdu {
+  font-size: 19px;
+  line-height: 1.7;
+  text-align: right;
+}

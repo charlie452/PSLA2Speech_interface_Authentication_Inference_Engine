@@ -22,10 +22,11 @@ clips) from Deaf and hard-of-hearing signers, plus authentication material for f
 | Audit trail | Non-repudiation, incident response | Append-only database triggers, restricted read, self-auditing access |
 | Application secrets (JWT signing key, encryption key) | Full compromise if leaked | Environment-only config, production fail-closed checks |
 
-**Out of scope / simulated:** training and camera-side PSL classification (MediaPipe landmarks +
-Bi-GRU model weights), video streaming infrastructure, email delivery, and external identity
-providers. The prototype's **KRR sentence engine is integrated over HTTP** (see §6.9) but is not
-part of the internet-facing trust boundary.
+**Out of scope / simulated:** model training, video streaming infrastructure, email delivery, and
+external identity providers. Real-time camera classification (MediaPipe landmarks + the trained
+Extra-Trees model) and the **KRR sentence engine** are integrated over loopback HTTP (see §6.9)
+when the engine's own virtualenv is installed, but neither is part of the internet-facing trust
+boundary.
 
 ---
 
@@ -316,8 +317,11 @@ than 32 characters, or are equal, or if `COOKIE_SECURE` is false.
 - Session restore is a single CSRF-protected `POST /api/auth/refresh` at boot.
 - The API wrapper performs one transparent refresh-and-retry on `401` and then raises
   `onSessionExpired` to clear the user and redirect to `/login`.
-- The camera preview runs entirely locally (`getUserMedia`); no video stream is sent to the server
-  and the stream is stopped when the session ends or the page unmounts.
+- The camera preview uses `getUserMedia`. While a session is running, the Live page sends compact
+  JPEG frames (480 px wide, quality 0.6) only to the same-origin backend, which forwards them to the
+  loopback PSL engine for landmark extraction and classification; frames are not stored in the
+  database, logged or sent to third parties, and the stream is stopped when the session ends, the
+  camera is turned off or the page unmounts.
 - The public translator home (`/`) is the only unauthenticated data surface besides `/api/health`,
   `/api/meta/security`, `/api/auth/*`, `/api/public/vocabulary` and `/api/public/tts`. It displays a
   bundled still
@@ -353,14 +357,14 @@ Torch, MediaPipe or OpenCV, and the browser never talks to the engine.
 | Concern | Control |
 | --- | --- |
 | Exposure | The engine binds to loopback, and the SPA CSP (`connect-src 'self'`) prevents browsers from calling `:8100` directly — the Live page uses `/api/inference/*` and `/api/live-sessions/{id}/recognize` instead. `PSL_ENGINE_URL` is server configuration only, never derived from request input, so the adapter cannot be turned into an SSRF primitive |
-| Engine authentication | `PSL_ENGINE_API_KEY` (if set) is sent as `X-API-Key`; setting `PSL_API_KEY` on the engine makes `/interpret` and `/sentence` reject missing/incorrect keys (constant-time `hmac.compare_digest`). `/health`, `/vocab` and `/vocabulary` stay open because they expose only the public 25-word label list and health, and the port should remain loopback/internal |
-| Caller authentication | Every `/api/inference/*` route depends on `get_current_user` (401 otherwise) and the default per-IP rate limit; `/recognize` additionally requires ownership of a **running** session (owner or Developer, via `_owned_session(write=True)`), returning 404/403/409 appropriately |
-| Input limits | `/interpret`: 1–8 words (≤ 32 chars each, trimmed/lowercased). `/sentence` and `/recognize`: 1–8 candidate positions, 1–10 candidates each, `word` matches `^[a-z_]+$` after trimming/lowercasing (≤ 32 chars), `prob` 0–1. Bodies > 2 MiB are rejected globally. Unknown words are ignored by KRR rather than passed to Prolog as code |
-| Outbound request | Timeout `PSL_ENGINE_TIMEOUT` (10 s) plus shorter status probes; `urllib` raises cleanly; connection errors, HTTP errors, timeouts, invalid URLs, non-JSON or non-object responses all become `EngineError` → status snapshot `available: false` or HTTP `503` with a short `detail`, never a stack trace |
+| Engine authentication | `PSL_ENGINE_API_KEY` (if set) is sent as `X-API-Key`; setting `PSL_API_KEY` on the engine makes `/interpret`, `/sentence`, `/realtime/frame` and `/realtime/reset` reject missing/incorrect keys (constant-time `hmac.compare_digest`). `/health`, `/vocab` and `/vocabulary` stay open because they expose only the public 25-word label list and health, and the port should remain loopback/internal |
+| Caller authentication | Every `/api/inference/*` route depends on `get_current_user` (401 otherwise) and the default per-IP rate limit; `/recognize` and `/realtime/frame` additionally require ownership of a **running** session (owner or Developer, via `_owned_session(write=True)`), returning 404/403/409 appropriately. `/realtime/frame` uses its own per-IP `RATE_LIMIT_REALTIME` bucket (default 3600 / 5 min) because streaming is high-frequency |
+| Input limits | `/interpret`: 1–8 words (≤ 32 chars each, trimmed/lowercased). `/sentence` and `/recognize`: 1–8 candidate positions, 1–10 candidates each, `word` matches `^[a-z_]+$` after trimming/lowercasing (≤ 32 chars), `prob` 0–1. `/realtime/frame`: `image` is base64 (data URL allowed) ≤ 1.5 M chars; the engine decodes JPEG/PNG up to 4 M px and downscales the longest side to 960 px. Bodies > 2 MiB are rejected globally. Unknown words are ignored by KRR rather than passed to Prolog as code |
+| Outbound request | Timeout `PSL_ENGINE_TIMEOUT` (10 s) plus shorter status probes; realtime frames use at least 30 s because the first frame loads MediaPipe and the model. `urllib` raises cleanly; connection errors, HTTP errors, timeouts, invalid URLs, non-JSON or non-object responses all become `EngineError` → status snapshot `available: false` or HTTP `503` with a short `detail`, never a stack trace |
 | Output bounds | Returned words are trimmed to 8 × 32 chars, the stored/returned Urdu and English sentences to 500 chars and the frame to 120 chars. Text is rendered through React text nodes (escaped, no `dangerouslySetInnerHTML`); engine output is never executed, treated as HTML or used in SQL |
 | FR-08 at `/recognize` | `top_confidence` is the highest probability in the first position. `accepted` requires both `top_confidence >= session.confidence_threshold` **and** a non-empty Urdu sentence from the engine. Otherwise the outcome is `low_confidence` or `out_of_vocabulary`: no `Utterance` row, `urdu_text`/`english_text` are `null`, `spoken` is always `false` even if requested as `true`, and the frontend does not speak. Each successfully completed call stores the event, a `krr+sentence` timing and an `audit_logs` entry (`recognition.event.created`, detail includes `engine: "psl-krr"` and the frame); an engine outage returns `503` before anything is written |
 | Availability / DoS isolation | An offline or disabled engine (`PSL_ENGINE_ENABLED=false`) returns `available: false` from `/status` (still HTTP 200) and `503` from the active endpoints; the rest of the site (auth, transcripts, simulation, vocabulary, admin) keeps working. Engine calls run in a worker thread bounded by the timeout |
-| Prototype data | The engine's 25-word vocabulary and reference clips contain no user data. Training data, recorded dataset samples and transcripts stay in `backend/psl2speech.db` and are never sent to the engine. Real camera word classification needs a trained `models/psl_gru.pt`, which is absent from this checkout; the KRR sentence builder works without it |
+| Prototype data | The engine's 25-word vocabulary, reference clips and trained classifier (`models/psl_model.joblib`, covering 21 camera-recognisable words) contain no user data. Camera frames exist only in memory for the duration of a request; training data, recorded dataset samples and transcripts stay in `backend/psl2speech.db` and are never sent to the engine. Real-time classification needs the engine's ML packages (`setup.bat` creates `venv` with MediaPipe/OpenCV/scikit-learn); without them the KRR sentence builder still works and realtime endpoints return a readable `503` |
 
 ### 6.10 Account persistence and public registration
 
@@ -434,9 +438,10 @@ Torch, MediaPipe or OpenCV, and the browser never talks to the engine.
 - **Recovery codes** are hashed with unsalted SHA-256 because they are high-entropy random values;
   acceptable here, but rate limiting on redemption attempts remains essential and is enabled.
 - **Client-side recognition simulation** is not the security boundary for FR-08; both the simulator
-  and the real ML runtime use the backend contract. `/api/live-sessions/{id}/recognize` enforces the
-  threshold, but the current camera classifier cannot run because the prototype ships no trained
-  `models/psl_gru.pt` and the backend virtualenv does not include Torch/MediaPipe/OpenCV.
+  and the real ML pipeline use the backend contract. `/api/live-sessions/{id}/recognize` enforces the
+  threshold for every path, including automatically detected camera sentences. The camera classifier
+  runs only inside the local engine's own virtualenv (MediaPipe/OpenCV/scikit-learn); the backend
+  virtualenv needs none of those packages, and the engine loads them lazily behind its HTTP API.
 - **KRR engine is a local semi-trusted helper** without TLS or per-user RBAC of its own; it must
   stay on loopback or an internal network, optionally protected by the shared `PSL_API_KEY`. The
   sequence builder and `/interpret` do not persist data; only the backend stores recognised output.

@@ -401,6 +401,16 @@ class RecognitionEngineRequest(BaseModel):
         return value
 
 
+class RecognitionFrameRequest(BaseModel):
+    image: str = Field(min_length=16, max_length=1_500_000)
+
+
+class RecognitionFrameOut(BaseModel):
+    signing: bool = False
+    active: bool = False
+    detected: list[EngineCandidate] = Field(default_factory=list)
+
+
 class RecognitionEngineOut(RecognitionEventOut):
     english_text: str | None = None
     urdu_text: str | None = None

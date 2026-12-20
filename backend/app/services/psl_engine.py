@@ -150,3 +150,34 @@ def best_sentence(
         ),
         "/sentence",
     )
+
+
+# The first frame loads MediaPipe and the classifier, which can take several seconds.
+REALTIME_TIMEOUT = 30.0
+
+
+def realtime_frame(stream_id: str, image: str) -> dict[str, Any]:
+    timeout = max(get_settings().psl_engine_timeout, REALTIME_TIMEOUT)
+    return _expect_dict(
+        _request(
+            "POST",
+            "/realtime/frame",
+            {"stream_id": stream_id, "image": image},
+            timeout=timeout,
+        ),
+        "/realtime/frame",
+    )
+
+
+def realtime_reset(stream_id: str) -> dict[str, Any]:
+    settings = get_settings()
+    timeout = max(settings.psl_engine_timeout, REALTIME_TIMEOUT)
+    return _expect_dict(
+        _request(
+            "POST",
+            "/realtime/reset",
+            {"stream_id": stream_id},
+            timeout=timeout,
+        ),
+        "/realtime/reset",
+    )

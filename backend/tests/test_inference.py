@@ -219,3 +219,88 @@ def test_recognize_with_engine_requires_running_session_and_reports_outage(clien
         headers=headers,
     )
     assert stopped.status_code == 409
+
+
+def test_realtime_frame_forwards_to_engine_and_sanitises(client, monkeypatch):
+    _, headers = register_and_login(client, prefix="liveack")
+    session = _start_session(client, headers, threshold=0.7)
+    calls = []
+
+    def fake_frame(stream_id, image):
+        calls.append((stream_id, image))
+        return {
+            "signing": True,
+            "active": True,
+            "detected": [
+                {"word": "SICK", "prob": 0.91234},
+                {"word": "pain", "prob": 0.05},
+                {"word": "bad word!", "prob": 0.5},
+                {"word": "i", "prob": 0.9},
+            ],
+        }
+
+    monkeypatch.setattr(psl_engine, "realtime_frame", fake_frame)
+    image = "data:image/jpeg;base64," + "A" * 40
+    response = client.post(
+        f"/api/live-sessions/{session['id']}/realtime/frame",
+        json={"image": image},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "signing": True,
+        "active": True,
+        "detected": [
+            {"word": "sick", "prob": 0.91234},
+            {"word": "pain", "prob": 0.05},
+            {"word": "i", "prob": 0.9},
+        ],
+    }
+    assert calls == [(session["id"], image)]
+
+    # Resetting the stream is best-effort and needs an owned session.
+    resets = []
+    monkeypatch.setattr(psl_engine, "realtime_reset", lambda stream_id: resets.append(stream_id) or {})
+    reset = client.post(f"/api/live-sessions/{session['id']}/realtime/reset", headers=headers)
+    assert reset.status_code == 200
+    assert resets == [session["id"]]
+
+
+def test_realtime_frame_requires_running_session_auth_and_engine(client, monkeypatch):
+    _, headers = register_and_login(client, prefix="livefail")
+    session = _start_session(client, headers)
+    image = "data:image/jpeg;base64," + "A" * 40
+
+    assert (
+        client.post(
+            f"/api/live-sessions/{session['id']}/realtime/frame", json={"image": image}
+        ).status_code
+        == 401
+    )
+
+    def offline(*args, **kwargs):
+        raise psl_engine.EngineError("Real-time sign detection needs the engine's ML packages.")
+
+    monkeypatch.setattr(psl_engine, "realtime_frame", offline)
+    failed = client.post(
+        f"/api/live-sessions/{session['id']}/realtime/frame",
+        json={"image": image},
+        headers=headers,
+    )
+    assert failed.status_code == 503
+    assert "ML packages" in failed.json()["detail"]
+
+    invalid = client.post(
+        f"/api/live-sessions/{session['id']}/realtime/frame",
+        json={"image": "short"},
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+
+    client.post(f"/api/live-sessions/{session['id']}/stop", headers=headers)
+    stopped = client.post(
+        f"/api/live-sessions/{session['id']}/realtime/frame",
+        json={"image": image},
+        headers=headers,
+    )
+    assert stopped.status_code == 409

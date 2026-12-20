@@ -9,7 +9,7 @@ semester project.
 | Frontend | React 18 + React Router 6 + Vite 6 (plain CSS design system, no UI kit) |
 | Design | Figma Make “PSL2Speech Website” folk-art / bilingual theme across the public home, auth screens and workspace |
 | Backend | FastAPI + SQLAlchemy 2 + SQLite (`backend/psl2speech.db`) |
-| Inference | PSL prototype in `..\psl_prototype_final\psl_prototype` — Bi-GRU classifier + Prolog KRR engine (25-word vocabulary) called over HTTP on port 8100 |
+| Inference | PSL prototype in `..\psl_prototype_final\psl_prototype` — MediaPipe landmarks + Extra-Trees classifier (21 camera-recognisable words) + Prolog KRR engine (25-word vocabulary) called over HTTP on port 8100 |
 | Auth & security | Argon2id, JWT access tokens, rotating refresh cookies + CSRF, TOTP 2FA, RBAC, lockout, rate limits, append-only audit log |
 
 > **Design:** the public translator home (`/`) is the **“PSL2Speech Website”** Figma Make design:
@@ -68,17 +68,20 @@ semester project.
 - **Role-based dashboard** — a role-aware landing page with quick actions, recent live sessions,
   low-confidence / out-of-vocabulary items that need review, a security posture summary, and the
   seven-stage recognition pipeline overview.
-- **Live session page** — start/stop a live recognition session, optional local camera preview
-  (`getUserMedia`, never uploaded), and a **client-side simulation** of the seven-stage pipeline with
-  three outcomes:
-  - `Simulate sign` → accepted recognition → gloss chips + Urdu text + spoken aloud with the
-    backend's neural Urdu voice (browser voice only as an offline fallback).
-  - `Low confidence` → **never spoken** (FR-08); flagged for review with a confidence bar.
-  - `Unknown sign` → out-of-vocabulary; no Urdu text and nothing spoken.
-  Each event records per-stage timings against the ≤ 2 s latency target. Past sessions and
-  transcripts are reviewable by listeners, experts, collectors and developers.
+- **Live session page** — start/stop a live recognition session and detect signs from the camera in
+  real time:
+  - With the camera on and a session running, the page streams JPEG frames to the local backend and
+    PSL engine, which extracts landmarks, segments each sign and returns the top-3 words. Signs
+    accumulate on screen with a sentence preview and are recorded automatically after a short pause
+    (or immediately with **Send now**).
+  - Accepted results show gloss chips + Urdu text and are spoken aloud with the backend's neural
+    Urdu voice (browser voice only as an offline fallback).
+  - `Low confidence` / `Unknown sign` results are logged but **never spoken** (FR-08).
+  - Simulation buttons (`Simulate sign`, `Low confidence`, `Unknown sign`) remain available for
+    demos without a camera. Each event records per-stage timings against the ≤ 2 s latency target.
+    Past sessions and transcripts are reviewable by listeners, experts, collectors and developers.
 - **Inference engine integration** — the Live session page has an **Inference engine** card that
-  talks to the PSL prototype (`psl_prototype_final`) running as a local KRR service:
+  talks to the PSL prototype (`psl_prototype_final`) running as a local service:
   - Shows **Online/Offline** status, the engine URL and its 25-word vocabulary with Urdu labels.
   - **Build sentence** sends the selected words (max 8) to the Prolog knowledge base and displays
     the English sentence, Urdu sentence, semantic frame, whether KRR re-ranked the words and any
@@ -87,9 +90,12 @@ semester project.
     `POST /api/live-sessions/{id}/recognize`; the backend calls the engine, persists the event and
     utterance (FR-08 enforced: below-threshold or unknown words never store Urdu text or speech)
     and the sentence appears in the live transcript with its `krr+sentence` latency.
-  - The engine is optional: if it is offline the card shows a clear notice and the rest of the app
-    keeps working. Live camera word classification still needs a trained `models/psl_gru.pt` in
-    the prototype folder (the current checkout has only reference clips, no trained weights).
+  - Real-time camera detection uses the engine's trained Extra-Trees model
+    (`models/psl_model.joblib`) and MediaPipe. The engine needs its ML packages installed with
+    `psl_prototype_final\psl_prototype\setup.bat` (creates the engine `venv`); `run_engine.ps1`
+    picks that virtualenv automatically. If the packages are missing, the engine still builds KRR
+    sentences and the live page shows a clear "detection unavailable" notice; the rest of the app
+    keeps working.
 - **Vocabulary management** — browse the sentence-level vocabulary (code, gloss sequence, Urdu text,
   domain, review status); collectors add/edit entries (editing resets review to pending); PSL experts
   verify or request a correction with an optional note.
@@ -139,17 +145,19 @@ See [`docs/SECURITY.md`](docs/SECURITY.md) for the full threat model and control
 
 ### What is simulated (by design of the demo)
 
-Word recognition (camera → MediaPipe landmarks → Bi-GRU classifier) runs in the PSL prototype and
-needs recordings plus a trained `models/psl_gru.pt`, which are not present in the current checkout.
-The website therefore keeps its in-browser simulation for the classifier side, but the **sentence
-understanding half of the pipeline is real**: recognised/selected words are sent to the prototype's
-Prolog KRR engine and the returned English + Urdu sentence is stored and spoken. The live page
-simulates the seven pipeline stages for the simulator buttons and persists the resulting events to
-the real backend so that the transcript, FR-08 behaviour, audit and RBAC can be demonstrated end to
-end. On the public translator home, choosing a phrase is a phrase-playback demo: it never claims
-automatic sign recognition, and the optional home recording only stores the chosen sentence as an
-accepted demo event (`translator-home-demo`) for signed-in roles allowed to start sessions. The
-backend endpoints accept real recognition events unchanged when the ML runtime is connected.
+Real-time sign detection (camera → MediaPipe landmarks → Extra-Trees classifier) runs in the PSL
+prototype (`psl_prototype_final`) on port 8100 and is used by the Live session page when its engine
+virtualenv is set up. The prototype's trained model covers the 21 camera-recognisable words in
+`models/psl_model.joblib`; signs without camera training clips (`salam`, `thanks`, `water`,
+`goodbye`) can still be typed with the engine's word chips. The sentence understanding half is real
+too: recognised or selected words go to the prototype's Prolog KRR engine and the returned English +
+Urdu sentence is stored and spoken. The simulator buttons on the live page (`Simulate sign`,
+`Low confidence`, `Unknown sign`) are a client-side walkthrough of the seven pipeline stages and
+persist their resulting events to the real backend so that the transcript, FR-08 behaviour, audit
+and RBAC can be demonstrated without a camera. On the public translator home, choosing a phrase is a
+phrase-playback demo: it never claims automatic sign recognition, and the optional home recording
+only stores the chosen sentence as an accepted demo event (`translator-home-demo`) for signed-in
+roles allowed to start sessions. The backend endpoints accept real recognition events unchanged.
 
 ---
 
@@ -247,12 +255,16 @@ cd PSL2Speech_Web
 .\run_engine.cmd
 ```
 
-Runs `..\psl_prototype_final\psl_prototype\api\server.py` with the backend virtualenv on
-<http://127.0.0.1:8100>. Check <http://127.0.0.1:8100/health> → `{"status":"ok"}`. The backend
+Runs `..\psl_prototype_final\psl_prototype\api\server.py` on <http://127.0.0.1:8100>. It prefers
+the engine's own virtualenv (`psl_prototype_final\psl_prototype\venv`, created by `setup.bat` in
+that folder), which includes MediaPipe, OpenCV and scikit-learn needed for real-time camera
+detection. If that venv does not exist it falls back to the backend virtualenv: KRR sentence
+building still works, but the live page reports that camera detection is unavailable (503) until
+`setup.bat` has been run. Check <http://127.0.0.1:8100/health> → `{"status":"ok"}`. The backend
 reads its URL from `PSL_ENGINE_URL` (default `http://127.0.0.1:8100`). To require a shared key, set
 `$env:PSL_API_KEY = "your-long-random-key"` before `.\run_engine.cmd` and put the same value in
 `PSL_ENGINE_API_KEY` in `backend\.env`. If the engine is not running the website still works; the
-Live session engine card simply shows **Offline**.
+Live session engine card simply shows **Offline** and camera detection pauses with a clear notice.
 
 **3. Frontend (terminal 3)**
 
@@ -577,7 +589,7 @@ Key variables:
 | `COOKIE_SAMESITE` | `lax` | `lax`, `strict` or `none` |
 | `ALLOWED_ORIGINS` / `ALLOWED_HOSTS` | localhost dev values | Comma-separated lists |
 | `LOCKOUT_THRESHOLD` / `LOCKOUT_MINUTES` | 5 / 15 | Failed logins before temporary lock |
-| `RATE_LIMIT_LOGIN` / `_REGISTER` / `_MFA` / `_TTS` / `_DEFAULT` / `_WINDOW` | 10 / 5 / 10 / 60 / 300 / 300 | Sliding-window limits |
+| `RATE_LIMIT_LOGIN` / `_REGISTER` / `_MFA` / `_TTS` / `_DEFAULT` / `_REALTIME` / `_WINDOW` | 10 / 5 / 10 / 60 / 300 / 3600 / 300 | Sliding-window limits (`_REALTIME` covers live camera frame streaming) |
 | `SEED_DEMO_DATA` | `true` | Set `false` in production; seeding only fills an empty `users` table and never overwrites existing accounts |
 | `TOTP_ENCRYPTION_KEY` | empty | Dedicated key for encrypting TOTP secrets (derived from `SECRET_KEY` when empty) |
 | `PSL_ENGINE_ENABLED` | `true` | Set `false` to disable engine calls; the Live page shows the engine as disabled |

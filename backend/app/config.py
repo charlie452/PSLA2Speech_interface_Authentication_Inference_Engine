@@ -62,6 +62,7 @@ class Settings(BaseSettings):
     rate_limit_mfa: int = 10
     rate_limit_tts: int = 60
     rate_limit_default: int = 300
+    rate_limit_realtime: int = 3600
     rate_limit_window: int = 300
 
     # Demo seed ---------------------------------------------------------------

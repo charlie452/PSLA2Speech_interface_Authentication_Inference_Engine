@@ -24,6 +24,9 @@ import {
 
 const SIMULATION_PATTERN = [0.94, 0.86, 0.52, 0.91, 0.37, 0.83, 0.64];
 const SIM_LATENCY_ALL = [1240, 1380, 1120, 1510, 980, 1320];
+const LIVE_FRAME_INTERVAL_MS = 90;
+const LIVE_PAUSE_MS = 2200;
+const LIVE_MAX_WORDS = 8;
 
 function timingsFor(total, seed = 0) {
   const jitter = ((seed % 3) - 1) * 0.03;
@@ -88,6 +91,31 @@ export default function LiveSessionPage() {
   const [engineResult, setEngineResult] = useState(null);
   const [engineBusy, setEngineBusy] = useState(null);
 
+  const [realtime, setRealtime] = useState({
+    status: "idle",
+    signing: false,
+    active: false,
+    error: null,
+  });
+  const [pendingWords, setPendingWords] = useState([]);
+  const [lastDetected, setLastDetected] = useState([]);
+  const [livePreview, setLivePreview] = useState(null);
+  const [finalizing, setFinalizing] = useState(false);
+  const [realtimeRetry, setRealtimeRetry] = useState(0);
+
+  const transcriptRef = useRef(null);
+  const pendingRef = useRef([]);
+  const pauseTimerRef = useRef(null);
+  const finalizeInFlightRef = useRef(null);
+  const previewSeqRef = useRef(0);
+  const signingRef = useRef(false);
+  const soundOnRef = useRef(soundOn);
+  const speakRef = useRef(null);
+
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
+
   const loadTranscript = useCallback(
     async (sessionId) => {
       setTranscriptLoading(true);
@@ -137,34 +165,31 @@ export default function LiveSessionPage() {
   }, []);
 
   // Inference engine status (non-blocking: an offline engine never breaks the page).
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const status = await api("/inference/status");
-        if (active) setEngine({ loading: false, labels: {}, words: [], ...status });
-      } catch (err) {
-        if (active) {
-          setEngine({
-            loading: false,
-            available: false,
-            words: [],
-            labels: {},
-            url: "",
-            error: err.message || "Could not reach the inference status endpoint.",
-          });
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
+  const loadEngineStatus = useCallback(async () => {
+    try {
+      const status = await api("/inference/status");
+      setEngine({ loading: false, labels: {}, words: [], ...status });
+    } catch (err) {
+      setEngine({
+        loading: false,
+        available: false,
+        words: [],
+        labels: {},
+        url: "",
+        error: err.message || "Could not reach the inference status endpoint.",
+      });
+    }
   }, []);
+
+  useEffect(() => {
+    loadEngineStatus();
+  }, [loadEngineStatus]);
 
   // Stop camera tracks and speech when leaving the page.
   useEffect(
     () => () => {
       streamRef.current?.getTracks().forEach((track) => track.stop());
+      if (pauseTimerRef.current) window.clearTimeout(pauseTimerRef.current);
       liveSpeechTokenRef.current += 1;
       stopSpeechPlayback();
     },
@@ -263,11 +288,305 @@ export default function LiveSessionPage() {
   }, []);
 
   const activeSession = transcript?.session || null;
+  transcriptRef.current = transcript;
+  speakRef.current = speak;
   const isRunning = activeSession?.status === "running";
   const canControl = Boolean(
     isRunning && activeSession && canStop && (activeSession.owner_id === user.id || user.role === "developer"),
   );
   const hasOwnRunning = sessions.some((row) => row.status === "running" && row.owner_id === user.id);
+  const engineAvailable = engine.available;
+  const engineError = engine.error;
+
+  const clearPauseTimer = useCallback(() => {
+    if (pauseTimerRef.current) {
+      window.clearTimeout(pauseTimerRef.current);
+      pauseTimerRef.current = null;
+    }
+  }, []);
+
+  const refreshLivePreview = useCallback(async () => {
+    const entries = pendingRef.current;
+    const seq = (previewSeqRef.current += 1);
+    if (entries.length === 0) {
+      setLivePreview(null);
+      return;
+    }
+    try {
+      const result = await api("/inference/sentence", {
+        method: "POST",
+        body: {
+          candidates: entries.map((entry) => entry.top.map((item) => ({ word: item.word, prob: item.prob }))),
+          use_krr: true,
+        },
+      });
+      if (previewSeqRef.current !== seq || pendingRef.current.length === 0) return;
+      setLivePreview({
+        en: result.en || "",
+        ur: result.ur || "",
+        valid: Boolean(result.valid),
+        frame: result.frame || null,
+        reranked: Boolean(result.reranked),
+      });
+    } catch {
+      // Sentence preview is best-effort; recording the event reports engine errors.
+    }
+  }, []);
+
+  const finalizePending = useCallback(
+    (sessionId) => {
+      clearPauseTimer();
+      if (finalizeInFlightRef.current) return finalizeInFlightRef.current;
+      const session = transcriptRef.current?.session;
+      if (!session || session.id !== sessionId || session.status !== "running") return Promise.resolve();
+      const snapshot = pendingRef.current;
+      if (snapshot.length === 0) return Promise.resolve();
+
+      setFinalizing(true);
+      const run = (async () => {
+        try {
+          const candidates = snapshot.map((entry) =>
+            entry.top.map((item) => ({ word: item.word, prob: item.prob })),
+          );
+          const created = await api(`/live-sessions/${sessionId}/recognize`, {
+            method: "POST",
+            body: { candidates, spoken: Boolean(soundOnRef.current) },
+          });
+          const event = {
+            id: created.id,
+            gloss_output: created.gloss_output,
+            confidence: created.confidence,
+            outcome: created.outcome,
+            created_at: created.created_at,
+            urdu_text: created.urdu_text || null,
+            english_text: created.english_text || null,
+            spoken: Boolean(created.spoken),
+            timings: created.timings || {},
+          };
+          setTranscript((prev) =>
+            prev && prev.session.id === sessionId ? { ...prev, events: [...prev.events, event] } : prev,
+          );
+          const remaining = pendingRef.current.filter((entry) => !snapshot.includes(entry));
+          pendingRef.current = remaining;
+          setPendingWords(remaining);
+          if (remaining.length === 0) {
+            previewSeqRef.current += 1;
+            setLivePreview(null);
+            setLastDetected([]);
+          } else {
+            refreshLivePreview();
+          }
+          if (created.outcome === "accepted" && created.urdu_text) {
+            if (soundOnRef.current) speakRef.current(created.urdu_text, created.english_text || "");
+            toast.success("Sign sentence added to the live transcript.");
+          } else {
+            toast.info(
+              created.outcome === "low_confidence"
+                ? "Confidence was below the session threshold, so speech output was withheld (FR-08)."
+                : "The recognised signs did not match a known sentence, so no speech was produced.",
+            );
+          }
+        } catch (err) {
+          toast.error(err.message, err.problems);
+        } finally {
+          finalizeInFlightRef.current = null;
+          setFinalizing(false);
+        }
+      })();
+      finalizeInFlightRef.current = run;
+      return run;
+    },
+    [clearPauseTimer, refreshLivePreview, toast],
+  );
+
+  const scheduleFinalize = useCallback(
+    (sessionId) => {
+      clearPauseTimer();
+      pauseTimerRef.current = window.setTimeout(() => {
+        pauseTimerRef.current = null;
+        if (signingRef.current) {
+          scheduleFinalize(sessionId);
+          return;
+        }
+        finalizePending(sessionId);
+      }, LIVE_PAUSE_MS);
+    },
+    [clearPauseTimer, finalizePending],
+  );
+
+  const handleLiveDetection = useCallback(
+    (detected, sessionId) => {
+      const top = (detected || [])
+        .map((item) => ({ word: String(item.word || "").toLowerCase(), prob: Number(item.prob) || 0 }))
+        .filter((item) => item.word)
+        .slice(0, 3);
+      if (top.length === 0) return;
+      setLastDetected(top);
+      if (pendingRef.current.length >= LIVE_MAX_WORDS) {
+        toast.info("A sentence holds at most 8 signs. Wait a moment or press “Send now”.");
+        return;
+      }
+      pendingRef.current = [...pendingRef.current, { top, word: top[0].word, prob: top[0].prob }];
+      setPendingWords(pendingRef.current);
+      refreshLivePreview();
+      scheduleFinalize(sessionId);
+    },
+    [refreshLivePreview, scheduleFinalize, toast],
+  );
+
+  const clearPending = useCallback(() => {
+    clearPauseTimer();
+    pendingRef.current = [];
+    setPendingWords([]);
+    setLastDetected([]);
+    setLivePreview(null);
+    previewSeqRef.current += 1;
+    if (activeSession?.id) {
+      api(`/live-sessions/${activeSession.id}/realtime/reset`, { method: "POST" }).catch(() => {});
+    }
+  }, [activeSession?.id, clearPauseTimer]);
+
+  const retryRealtime = useCallback(() => {
+    setRealtime({ status: "idle", signing: false, active: false, error: null });
+    setRealtimeRetry((value) => value + 1);
+    loadEngineStatus();
+  }, [loadEngineStatus]);
+
+  const stopCameraAndFlush = useCallback(async () => {
+    const session = transcriptRef.current?.session;
+    if (session?.status === "running" && pendingRef.current.length > 0) {
+      await finalizePending(session.id);
+    }
+    stopCamera();
+  }, [finalizePending, stopCamera]);
+
+  // Reset pending words when switching sessions or when a session stops.
+  useEffect(() => {
+    clearPauseTimer();
+    pendingRef.current = [];
+    setPendingWords([]);
+    setLastDetected([]);
+    setLivePreview(null);
+    previewSeqRef.current += 1;
+  }, [activeSession?.id, isRunning, clearPauseTimer]);
+
+  // Stream camera frames to the backend/engine while the camera is on and the session is running.
+  useEffect(() => {
+    const sessionId = activeSession?.id;
+    if (camera.status !== "on" || !isRunning || !canControl || !sessionId) {
+      signingRef.current = false;
+      setRealtime((prev) =>
+        prev.status === "idle" && !prev.signing && !prev.active && !prev.error
+          ? prev
+          : { status: "idle", signing: false, active: false, error: null },
+      );
+      return undefined;
+    }
+    if (!engineAvailable) {
+      setRealtime({
+        status: "error",
+        signing: false,
+        active: false,
+        error: engineError || "The inference engine is offline.",
+      });
+      return undefined;
+    }
+
+    let cancelled = false;
+    let failures = 0;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+    api(`/live-sessions/${sessionId}/realtime/reset`, { method: "POST" }).catch(() => {});
+    setRealtime({ status: "running", signing: false, active: false, error: null });
+
+    const loop = async () => {
+      while (!cancelled) {
+        const tickStart = performance.now();
+        const video = videoRef.current;
+        if (video && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+          const width = 480;
+          const height = Math.max(16, Math.round((video.videoHeight / video.videoWidth) * width));
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+          }
+          ctx.drawImage(video, 0, 0, width, height);
+          const image = canvas.toDataURL("image/jpeg", 0.6);
+          try {
+            const result = await api(`/live-sessions/${sessionId}/realtime/frame`, {
+              method: "POST",
+              body: { image },
+            });
+            if (cancelled) break;
+            failures = 0;
+            signingRef.current = Boolean(result.signing);
+            setRealtime({
+              status: "running",
+              signing: Boolean(result.signing),
+              active: Boolean(result.active),
+              error: null,
+            });
+            if (Array.isArray(result.detected) && result.detected.length > 0) {
+              handleLiveDetection(result.detected, sessionId);
+            }
+          } catch (err) {
+            if (cancelled) break;
+            if (err.status === 409) {
+              setRealtime({
+                status: "error",
+                signing: false,
+                active: false,
+                error: "This session is no longer running.",
+              });
+              break;
+            }
+            if (err.status === 503) {
+              signingRef.current = false;
+              setRealtime({
+                status: "error",
+                signing: false,
+                active: false,
+                error: err.message || "The inference engine is unavailable.",
+              });
+              break;
+            }
+            failures += 1;
+            if (failures >= 5) {
+              setRealtime({
+                status: "error",
+                signing: false,
+                active: false,
+                error: err.message || "Live detection stopped responding.",
+              });
+              break;
+            }
+            await sleep(Math.min(1500, 250 * failures));
+            continue;
+          }
+        }
+        const elapsed = performance.now() - tickStart;
+        await sleep(Math.max(LIVE_FRAME_INTERVAL_MS - elapsed, 20));
+      }
+    };
+    loop();
+
+    return () => {
+      cancelled = true;
+      signingRef.current = false;
+      api(`/live-sessions/${sessionId}/realtime/reset`, { method: "POST" }).catch(() => {});
+    };
+  }, [
+    camera.status,
+    isRunning,
+    canControl,
+    activeSession?.id,
+    engineAvailable,
+    engineError,
+    realtimeRetry,
+    handleLiveDetection,
+  ]);
 
   const handleStart = async () => {
     setBusy("start");
@@ -295,6 +614,9 @@ export default function LiveSessionPage() {
     if (!activeSession) return;
     setBusy("stop");
     try {
+      if (pendingRef.current.length > 0) {
+        await finalizePending(activeSession.id);
+      }
       const updated = await api(`/live-sessions/${activeSession.id}/stop`, { method: "POST" });
       setTranscript((prev) => (prev && prev.session.id === updated.id ? { ...prev, session: updated } : prev));
       setSessions((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
@@ -512,7 +834,8 @@ export default function LiveSessionPage() {
               <div>
                 <h3 className="card-title">Live capture stage</h3>
                 <p className="card-subtitle">
-                  Frames stay on this device. Only recognised gloss events and timings are sent to the API.
+                  Camera frames go only to your local backend and PSL engine for landmark extraction and classification;
+                  nothing is sent to third-party servers.
                 </p>
               </div>
               <div className="stage-badges">
@@ -525,6 +848,23 @@ export default function LiveSessionPage() {
                     status={activeSession?.status || "stopped"}
                     label={activeSession ? undefined : "No session selected"}
                   />
+                )}
+                {isRunning && camera.status === "on" && canControl && (
+                  <span
+                    className={cx(
+                      "pill",
+                      realtime.status === "running" ? (realtime.signing ? "pill-warn" : "pill-ok") : "pill-warn",
+                    )}
+                  >
+                    <Icon name="activity" size={13} />
+                    {realtime.status === "running"
+                      ? realtime.signing
+                        ? "Signing"
+                        : "Listening"
+                      : realtime.status === "error"
+                        ? "Detection off"
+                        : "Detecting…"}
+                  </span>
                 )}
                 {activeSession && <span className="pill pill-neutral">Model {activeSession.model_version}</span>}
               </div>
@@ -541,8 +881,8 @@ export default function LiveSessionPage() {
                     {camera.status === "requesting" ? "Waiting for camera permission…" : "Camera preview is off"}
                   </strong>
                   <p>
-                    Enable your camera for a local preview, or use the simulation controls below to walk through the
-                    recognition pipeline without a camera.
+                    Enable your camera to detect signs in real time, or use the simulation controls below to walk
+                    through the recognition pipeline without a camera.
                   </p>
                   {camera.status === "error" && <span className="stage-camera-error">{camera.error}</span>}
                   <div className="stage-placeholder-actions">
@@ -552,7 +892,7 @@ export default function LiveSessionPage() {
                       </button>
                     )}
                     {camera.status === "on" && (
-                      <button type="button" className="btn btn-ghost btn-sm" onClick={stopCamera}>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={stopCameraAndFlush}>
                         <Icon name="x" size={15} /> Stop camera
                       </button>
                     )}
@@ -562,9 +902,12 @@ export default function LiveSessionPage() {
               {camera.status === "on" && (
                 <div className="stage-overlay-bottom">
                   <span className="pill pill-dark">
-                    <Icon name="camera" size={13} /> Local preview · nothing uploaded
+                    <Icon name="camera" size={13} />{" "}
+                    {isRunning && canControl && realtime.status === "running"
+                      ? "Live detection · local engine"
+                      : "Camera preview"}
                   </span>
-                  <button type="button" className="btn btn-dark btn-sm" onClick={stopCamera}>
+                  <button type="button" className="btn btn-dark btn-sm" onClick={stopCameraAndFlush}>
                     <Icon name="x" size={14} /> Stop camera
                   </button>
                 </div>
@@ -578,6 +921,109 @@ export default function LiveSessionPage() {
                 </div>
               )}
             </div>
+
+            {camera.status === "on" && isRunning && canControl && (
+              <div className="live-detect" aria-live="polite">
+                <div className="live-detect-head">
+                  <span
+                    className={cx(
+                      "pill",
+                      realtime.status === "running" ? (realtime.signing ? "pill-warn" : "pill-ok") : "pill-warn",
+                    )}
+                  >
+                    <Icon name="activity" size={13} />
+                    {realtime.status === "running"
+                      ? realtime.signing
+                        ? "Signing — finish, then lower both hands"
+                        : realtime.active
+                          ? "Hand detected — keep signing"
+                          : "Listening for a sign…"
+                      : realtime.status === "error"
+                        ? "Detection unavailable"
+                        : "Starting detection…"}
+                  </span>
+                  {realtime.status === "running" && lastDetected.length > 0 && (
+                    <span className="live-top3">
+                      Last sign: {lastDetected.map((item) => `${item.word} ${percent(item.prob)}`).join(" · ")}
+                    </span>
+                  )}
+                </div>
+
+                {realtime.status === "error" ? (
+                  <>
+                    <Banner tone="warn" icon="alert" title="Real-time detection is not running">
+                      {realtime.error || "The inference engine is unavailable."} Run <code>run_engine.ps1</code> from
+                      the project root; if camera detection packages are missing, run <code>setup.bat</code> once in{" "}
+                      <code>psl_prototype_final\psl_prototype</code>. The simulator below still works.
+                    </Banner>
+                    <div className="engine-actions">
+                      <button type="button" className="btn btn-outline btn-sm" onClick={retryRealtime}>
+                        <Icon name="refresh" size={14} /> Retry detection
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="live-pending">
+                      <div className="live-pending-words">
+                        {pendingWords.length === 0 ? (
+                          <span className="hint">
+                            Sign one word, then lower both hands. Pause briefly after your last sign to build and record
+                            the sentence.
+                          </span>
+                        ) : (
+                          pendingWords.map((entry, index) => (
+                            <span
+                              className="gloss-chip"
+                              key={`${entry.word}-${index}`}
+                              title={`Top candidate ${percent(entry.prob)}`}
+                            >
+                              {entry.word.toUpperCase()}
+                              <small> {percent(entry.prob)}</small>
+                            </span>
+                          ))
+                        )}
+                      </div>
+                      {pendingWords.length > 0 && (
+                        <div className="engine-actions">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => activeSession && finalizePending(activeSession.id)}
+                            disabled={finalizing}
+                          >
+                            {finalizing ? <Spinner size={14} /> : <Icon name="layers" size={14} />} Send now
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={clearPending}
+                            disabled={finalizing}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    {(livePreview?.en || livePreview?.ur) && (
+                      <div className="live-preview">
+                        <span className="engine-result-label">Sentence preview</span>
+                        <strong>{livePreview.en || "—"}</strong>
+                        <span className="urdu live-preview-urdu" lang="ur" dir="rtl">
+                          {livePreview.ur || "—"}
+                        </span>
+                      </div>
+                    )}
+                    {pendingWords.length > 0 && (
+                      <p className="hint">
+                        Recorded automatically after a short pause. Below-threshold results are logged without speech
+                        (FR-08).
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
 
             {isRunning && canControl && (
               <div className="sim-bar">
@@ -677,7 +1123,7 @@ export default function LiveSessionPage() {
                 title={isRunning ? "Listening for signs…" : "No recognition events in this session"}
                 text={
                   isRunning
-                    ? "Sign a sentence in front of the camera, or press “Simulate sign” to run a sample through the pipeline."
+                    ? "Sign in front of the camera — recognised signs are recorded automatically after a short pause — or press “Simulate sign” to run a sample through the pipeline."
                     : "This session ended without any recorded recognition events."
                 }
               />
@@ -808,8 +1254,9 @@ export default function LiveSessionPage() {
             {engine.available ? (
               <>
                 <p className="hint">
-                  Tap words in signing order (up to 8). The Prolog knowledge base re-ranks and builds an
-                  English + Urdu sentence, then records it in a running session.
+                  With the camera on, the engine classifies signed words automatically and sends them here. You can also
+                  tap words in signing order (up to 8) to build a sentence by hand — useful for signs without camera
+                  training clips such as salam, thanks, water and goodbye.
                 </p>
                 <div className="engine-chips" role="group" aria-label="Engine vocabulary">
                   {engine.words.map((word) => {
@@ -1003,13 +1450,13 @@ export default function LiveSessionPage() {
               <Icon name="info" size={16} /> How the demo pipeline behaves
             </h4>
             <ul>
-              <li>Above-threshold segments show Urdu text and can be spoken aloud.</li>
-              <li>Low-confidence or unknown signs are logged but never spoken.</li>
+              <li>With the camera on, frames stream to the local PSL engine, which segments each sign and returns its top-3 words.</li>
+              <li>Recognised signs accumulate into a sentence and are recorded after a short pause, or immediately with “Send now”.</li>
+              <li>Above-threshold results show Urdu text and can be spoken aloud; low-confidence or unknown results are logged but never spoken (FR-08).</li>
               <li>Every event stores per-stage timings so the ≤ 2 s target (NFR-01) can be checked.</li>
               <li>
-                The backend calls the KRR engine from <code>psl_prototype_final</code> to build English + Urdu
-                sentences from recognised words; camera classification needs a trained model, so the simulator and
-                engine word builder stand in for the classifier.
+                Run <code>setup.bat</code> once in <code>psl_prototype_final\psl_prototype</code> to install the camera
+                detection packages; <code>run_engine.ps1</code> then uses that engine virtualenv automatically.
               </li>
             </ul>
           </section>
