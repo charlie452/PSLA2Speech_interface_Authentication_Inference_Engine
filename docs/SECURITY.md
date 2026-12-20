@@ -319,20 +319,24 @@ than 32 characters, or are equal, or if `COOKIE_SECURE` is false.
 - The camera preview runs entirely locally (`getUserMedia`); no video stream is sent to the server
   and the stream is stopped when the session ends or the page unmounts.
 - The public translator home (`/`) is the only unauthenticated data surface besides `/api/health`,
-  `/api/meta/security`, `/api/auth/*` and `/api/public/vocabulary`. It displays a bundled still
+  `/api/meta/security`, `/api/auth/*`, `/api/public/vocabulary` and `/api/public/tts`. It displays a
+  bundled still
   (`public/psl-demo.png`) plus, if the visitor picks one, a local `video/*` file (≤ 200 MB)
   previewed via `URL.createObjectURL` and never uploaded. The only network calls it makes are the
   public vocabulary read and — for signed-in signers, collectors and developers only — the normal
   authenticated live-session calls used to save demo phrases. Clipboard writes use the Clipboard
-  API, and speech is produced locally with `speechSynthesis` (using the device's Urdu voice when
-  installed, otherwise its Roman/English text fallback); no text is sent to a third party.
+  API, and speech is produced by the backend with Microsoft Edge neural Urdu voices
+  (`POST /api/public/tts`) when online, with local `speechSynthesis` as the offline fallback. The TTS
+  request carries only the phrase text and voice choice — no account, cookie, IP-logging or other
+  identifier is stored — but that text is sent to Microsoft's speech service. Disable with
+  `PSL_TTS_ENABLED=false` if a deployment must keep all text on-device.
 
 ### 6.8 Public translator content and demo recording
 
 | Concern | Control |
 | --- | --- |
 | Which phrases are public | `GET /api/public/vocabulary` filters `review_status == "verified"`; unverified drafts stay behind `vocabulary:read`. The response model `PublicVocabularyOut` omits reviewer ids, timestamps, review notes and all author information |
-| Abuse of the anonymous endpoint | Still inside the `/api/*` default per-IP sliding-window rate limit (429 + `Retry-After`); read-only `GET`, no cookies required, `Cache-Control: no-store` inherited from middleware |
+| Abuse of the anonymous endpoints | Vocabulary is inside the `/api/*` default per-IP sliding-window rate limit; TTS has its own tighter `RATE_LIMIT_TTS` bucket (default 60 / 5 min, 429 + `Retry-After`), accepts at most 500 characters, and caches identical text/voice/rate requests. Both are cookie-free and `Cache-Control: no-store` is inherited from middleware |
 | Offline / API unavailable | The home falls back to a small built-in phrase list in the bundle (no secrets, public demo phrases only) and shows an offline notice; no privileged data is embedded |
 | XSS through phrase content | Urdu/English strings are rendered as React text nodes (auto-escaped); the only raw HTML is the static SVG artwork module (`src/home/artwork.js`), which contains no user data |
 | Demo recording authorisation | Only clients whose access token carries `session:start` (Signer, Collector, Developer) record phrases. The backend still enforces session ownership and RBAC on `POST /live-sessions` and `/events`; listener/expert browsers never call them and see a read-only footer note |
@@ -390,7 +394,7 @@ Torch, MediaPipe or OpenCV, and the browser never talks to the engine.
 | Low-confidence output not spoken (FR-08) | `routers/live.py` (`add_event` rejects, `recognize_with_engine` enforces threshold and requires an Urdu sentence before storing an utterance / marking spoken), `pages/LiveSessionPage.jsx` (`speak` only for `accepted`), `tests/test_live.py`, `tests/test_inference.py` |
 | Pseudonymous signer identifiers | Responses expose user UUIDs and display names only to authorised roles; dataset rows reference `signer_id` UUID; no public endpoints expose signer emails |
 | Audit trail | `security/audit.py`, append-only triggers in `models.py`, `routers/audit.py`, `tests/test_audit.py` |
-| Local processing / privacy | Camera preview is local-only; home video preview is a local object URL and the demo still is bundled; no audio/video upload endpoints exist; browser TTS is local; KRR engine is a loopback service receiving word ids only |
+| Local processing / privacy | Camera preview is local-only; home video preview is a local object URL and the demo still is bundled; no audio/video upload endpoints exist. Neural TTS (`POST /api/public/tts`) sends only the displayed phrase text and voice choice to Microsoft Edge's speech service with no account identifiers and can be disabled (`PSL_TTS_ENABLED=false`); the browser `speechSynthesis` fallback is fully local; the KRR engine is a loopback service receiving word ids only |
 | Persistent accounts / public role restriction | SQLite `users` table + commit on register, seed only when empty, `UserRegister` pattern restricts public roles to `signer`/`listener`, `tests/test_auth.py`; verified across backend restart |
 | Password change invalidates old tokens | `pwd` microsecond stamp in `security/tokens.py` checked by `security/deps.py`; `tests/test_auth.py`, `tests/test_security.py` |
 | Transport & browser hardening | `security/headers.py`, `main.py` middleware stack, `tests/test_security.py` |

@@ -49,10 +49,10 @@ semester project.
     file preview (chosen in the browser, never uploaded), with Mirror, Lighting and Slow Motion
     toggles.
   - **Sign to Speech paper card** with the Urdu phrase, roman/English label, waveform, **Speak Aloud**
-    (browser speech synthesis: uses an installed Urdu voice when present, otherwise falls back to
-    the Roman/English text with an available voice so it stays audible; Women's / Men's changes
-    pitch, Slow Motion lowers the rate, and a notice appears when no Urdu voice is installed),
-    and **Copy Text** / **Save Speech** (downloads a `.txt`).
+    (natural Pakistani Urdu neural voice from the backend `POST /api/public/tts`, so pronunciation
+    does not depend on the device's installed voices; Women's / Men's picks `ur-PK-UzmaNeural` or
+    `ur-PK-AsadNeural`, Slow Motion lowers the rate, and if the service is unreachable the browser's
+    local `speechSynthesis` voice takes over), and **Copy Text** / **Save Speech** (downloads a `.txt`).
   - **Quick Talk strip** of the six ranked everyday phrases, **Sign Dictionary** search dialog,
     **Two-Way Chat** (signer quick chips + listener text replies matched to a suggested sign reply),
     **Cultural Stories** with “say this phrase”, **EN / اردو** language toggle, mobile menu, and
@@ -71,9 +71,8 @@ semester project.
 - **Live session page** — start/stop a live recognition session, optional local camera preview
   (`getUserMedia`, never uploaded), and a **client-side simulation** of the seven-stage pipeline with
   three outcomes:
-  - `Simulate sign` → accepted recognition → gloss chips + Urdu text + spoken aloud via browser
-    speech synthesis (Urdu voice when installed, otherwise the English sentence with an available
-    voice).
+  - `Simulate sign` → accepted recognition → gloss chips + Urdu text + spoken aloud with the
+    backend's neural Urdu voice (browser voice only as an offline fallback).
   - `Low confidence` → **never spoken** (FR-08); flagged for review with a confidence bar.
   - `Unknown sign` → out-of-vocabulary; no Urdu text and nothing spoken.
   Each event records per-stage timings against the ≤ 2 s latency target. Past sessions and
@@ -394,8 +393,7 @@ the camera panel.
 5. **Users & roles** → promote a listener to Data Collector, try to demote the last developer
    (blocked), deactivate an account.
 6. **Audit log** → filter by `auth.login.success` or `user.role_changed` to show the trail.
-7. **Live session** → start a session, run "Simulate sign" (Urdu appears and is spoken if browser
-   TTS supports `ur-PK`), "Low confidence" (Urdu withheld and **not** spoken), "Unknown sign"
+7. **Live session** → start a session, run "Simulate sign" (Urdu appears and is spoken with the backend's neural Urdu voice), "Low confidence" (Urdu withheld and **not** spoken), "Unknown sign"
    (out-of-vocabulary). In the **Inference engine** card pick e.g. `i`, `sick`, `doctor`, `help`,
    press **Build sentence** to show the KRR English + Urdu sentence, then **Record in session** to
    add it to the transcript with its `krr+sentence` latency. Stop the session and reopen it from
@@ -471,7 +469,7 @@ exported layout and styling intact.
 | --- | --- |
 | Phrase catalogue | `GET /api/public/vocabulary` (verified phrases only, no auth). Built-in quick/hero phrases are used if the API is unreachable and an offline notice is shown. Quick Talk uses `quick_talk_rank` 1–6; the dictionary lists every loaded phrase. |
 | Hero card | Defaults to `GREET_05` (“Aap se mil kar bohot khushi hui!”) or the top-ranked phrase when offline. Any tile, dictionary row, chat chip or story button updates the card. |
-| Play / Speak Aloud | `window.speechSynthesis` via `src/lib/speech.js`. Uses an installed `ur` (then `fa`/`ps`/`ar`/`hi`) voice when present; if the device has no Urdu-capable voice (common on Windows, which ships only English voices), it speaks the Roman transliteration (or English text) with the best available English/male/female voice and shows a notice explaining the fallback. Women's/Men's selects a matching voice where available and adjusts pitch; Slow Motion lowers the rate. A start+end in under 120 ms is treated as a silent failure and reported instead of “finished”. |
+| Play / Speak Aloud | `POST /api/public/tts` returns an MP3 spoken by Microsoft Edge's neural Pakistani Urdu voices (`ur-PK-UzmaNeural` for Women's, `ur-PK-AsadNeural` for Men's; rate follows Slow Motion). Audio is cached in memory and as object URLs, so repeat playback is instant and pronunciation is native rather than browser-dependent. If the backend/service is offline, `src/lib/speech.js` falls back to `window.speechSynthesis` (installed `ur` voice, else Roman/English text with an available voice). A browser utterance that starts and ends in under 120 ms is treated as a silent failure instead of “finished”. |
 | Camera panel | Bundled `public/psl-demo.png` still (labelled DEMO PREVIEW). Upload Video accepts `video/*` up to 200 MB and previews it from a local object URL only. Mirror, Lighting and Slow Motion transform the preview. |
 | Copy / Save | Clipboard API (with a manual-copy fallback message) and a downloadable `psl2speech-<code>.txt`. |
 | Dialogs | Native `<dialog>` via `showModal()`; closes on ×, Escape/Cancel or backdrop click; focus moves to search or the chat log. |
@@ -499,7 +497,10 @@ To add or edit phrases on the translator home, sign in as a Collector, add or co
   authentication and returns only expert-verified entries with a minimal field set (`id`,
   `sentence_code`, `glosses`, `urdu_text`, `roman_text`, `english_text`, `quick_talk_rank`,
   `domain`). Drafts, review metadata, author ids and every other table stay behind authentication;
-  the default per-IP rate limit still applies.
+  the default per-IP rate limit still applies. `POST /api/public/tts` (`services/tts.py`) turns Urdu
+  text into an MP3 with Microsoft Edge's neural `ur-PK` voices (`ur-PK-UzmaNeural` /
+  `ur-PK-AsadNeural`), validates and caches the text, applies its own per-IP bucket, and returns a
+  clean `503` when the online provider is unavailable so the browser can use local voices instead.
 - **Models** (`app/models.py`): `User`, `RefreshToken`, `RecoveryCode`, `AuditLog`, `VocabularyEntry`,
   `ConsentRecord`, `DatasetSample`, `LiveSession`, `RecognitionEvent`. Audit rows are protected by
   `BEFORE UPDATE` / `BEFORE DELETE` triggers that `RAISE(ABORT, ...)`.
@@ -576,13 +577,15 @@ Key variables:
 | `COOKIE_SAMESITE` | `lax` | `lax`, `strict` or `none` |
 | `ALLOWED_ORIGINS` / `ALLOWED_HOSTS` | localhost dev values | Comma-separated lists |
 | `LOCKOUT_THRESHOLD` / `LOCKOUT_MINUTES` | 5 / 15 | Failed logins before temporary lock |
-| `RATE_LIMIT_LOGIN` / `_REGISTER` / `_MFA` / `_DEFAULT` / `_WINDOW` | 10 / 5 / 10 / 300 / 300 | Sliding-window limits |
+| `RATE_LIMIT_LOGIN` / `_REGISTER` / `_MFA` / `_TTS` / `_DEFAULT` / `_WINDOW` | 10 / 5 / 10 / 60 / 300 / 300 | Sliding-window limits |
 | `SEED_DEMO_DATA` | `true` | Set `false` in production; seeding only fills an empty `users` table and never overwrites existing accounts |
 | `TOTP_ENCRYPTION_KEY` | empty | Dedicated key for encrypting TOTP secrets (derived from `SECRET_KEY` when empty) |
 | `PSL_ENGINE_ENABLED` | `true` | Set `false` to disable engine calls; the Live page shows the engine as disabled |
 | `PSL_ENGINE_URL` | `http://127.0.0.1:8100` | URL of the PSL prototype KRR service; never expose it publicly |
 | `PSL_ENGINE_API_KEY` | empty | Optional shared secret sent as `X-API-Key`; if set, run the engine with the same `PSL_API_KEY` |
 | `PSL_ENGINE_TIMEOUT` | `10` | Seconds before an engine call is reported as timed out (`503`) |
+| `PSL_TTS_ENABLED` | `true` | Enables neural Urdu speech (`POST /api/public/tts`). Set `false` to keep all text on-device; the frontend then uses browser voices |
+| `PSL_TTS_TIMEOUT` | `15` | Seconds before an online speech request is abandoned and the browser fallback is used |
 | `TRUST_PROXY` | `false` | Only enable behind a trusted reverse proxy |
 | `DOCS_ENABLED` | `true` | Serves `/api/docs` and `/api/openapi.json` |
 
@@ -638,7 +641,7 @@ Frontend settings live in `frontend/.env`: `VITE_API_URL` (empty = use same-orig
 | Login fails with 429 | Rate limit hit; wait for the window (`RATE_LIMIT_WINDOW`, default 5 min) or raise limits in `.env` for local testing |
 | Login fails with "temporarily locked" | 5 failed attempts; wait `LOCKOUT_MINUTES` or delete `psl2speech.db` to reset |
 | 2FA codes are rejected right after enabling | The same TOTP code cannot be reused within its window — wait for the next 30 s code |
-| Urdu speech is silent or sounds like English | Windows/Chrome often has no Urdu speech voice installed. The home now falls back to speaking the Roman text with an available voice and shows a notice; the live page falls back to the English sentence (or shows a toast when no fallback exists). To hear real Urdu, install an Urdu voice: **Windows Settings → Time & language → Language & region → Add a language → Urdu (Pakistan) → Language options → Speech**, then reopen the browser. `speechSynthesis.getVoices()` in DevTools should list a voice with `lang: "ur-PK"` |
+| Urdu pronunciation sounds like an English speaker | The browser fallback voice is being used because the backend neural speech service is unreachable. Check `PSL_TTS_ENABLED=true` and internet access, and that `GET /api/health` reports `"tts":{"enabled":true}`; then reload. The primary path uses `POST /api/public/tts` (`ur-PK-UzmaNeural` / `ur-PK-AsadNeural`). To improve the browser fallback too, install an Urdu voice: **Windows Settings → Time & language → Language & region → Add a language → Urdu (Pakistan) → Language options → Speech**, then reopen the browser |
 | Home Quick Talk does not show a phrase you added | The home only loads **verified** entries from `/api/public/vocabulary` — verify the entry as a PSL Expert and reload |
 | Home shows “offline phrases” notice | The backend was unreachable when the page loaded; built-in fallback phrases are used. Start the backend and reload |
 | Home footer says “Your role reviews sessions in the workspace.” | Listeners and experts have read-only roles; only signers, collectors and developers (`session:start`) record demo phrases. Browse the home normally |

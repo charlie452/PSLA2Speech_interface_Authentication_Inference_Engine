@@ -63,9 +63,10 @@ UTC strings. Identifiers are UUID strings.
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/health` | none | `{"status":"ok","service":"...","environment":"development","database":"ok","inference_engine":{"enabled":true,"url":"http://127.0.0.1:8100"}}`. `database` is checked with `SELECT 1` and becomes `"degraded"` only if SQLite is unreachable. The engine is not contacted here. Excluded from the default rate limit |
+| GET | `/health` | none | `{"status":"ok","service":"...","environment":"development","database":"ok","inference_engine":{"enabled":true,"url":"http://127.0.0.1:8100"},"tts":{"enabled":true,"provider":"edge-tts","voices":{"women":"ur-PK-UzmaNeural","men":"ur-PK-AsadNeural"}}}`. `database` is checked with `SELECT 1` and becomes `"degraded"` only if SQLite is unreachable. Neither the engine nor the speech provider is contacted here. Excluded from the default rate limit |
 | GET | `/meta/security` | none | Public policy metadata: password rules, role list, lockout threshold/minutes, token lifetimes, MFA description |
 | GET | `/public/vocabulary` | none | Verified translator phrases for the public home, ordered by `sentence_code`. Only `review_status = "verified"` entries are returned, in the reduced `PublicVocabularyOut` shape below. Covered by the default per-IP rate limit |
+| POST | `/public/tts` | none | Body: `{text, voice?, rate?}`. Synthesizes Urdu text with a neural Pakistani Urdu voice and returns `audio/mpeg` (MP3). `voice` is `women` (default, `ur-PK-UzmaNeural`) or `men` (`ur-PK-AsadNeural`); `rate` is 0.5–1.5 (default 0.95). Text is trimmed and limited to 500 characters; results are cached in memory. Per-IP `RATE_LIMIT_TTS` bucket (default 60 / 5 min, `429` + `Retry-After`). Provider/network failures return a clean `503` with `{"detail": "..."}` so the browser can fall back to local speech synthesis |
 
 **PublicVocabularyOut** (the public home's phrase catalogue — no drafts, review metadata, author ids or timestamps):
 
@@ -79,6 +80,20 @@ UTC strings. Identifiers are UUID strings.
 
 `quick_talk_rank` (1–99) marks the phrase as a Quick Talk tile (the frontend shows ranks 1–6 in order);
 it is `null` for other phrases.
+
+**`POST /api/public/tts`** returns raw MP3 bytes, not JSON:
+
+```powershell
+$audio = Invoke-WebRequest -Method Post -Uri "$api/public/tts" `
+  -ContentType "application/json" `
+  -Body '{"text":"السلام علیکم","voice":"women","rate":0.92}' -OutFile "urdu.mp3"
+```
+
+Responses: `200` `audio/mpeg` (with `Content-Disposition: inline`), `422` invalid/empty text, voice
+or rate, `429` rate limited, `503` provider disabled/unavailable/timed out. The endpoint is public
+because the translator home is usable without an account; it stores no request data and sends only
+the phrase text and voice choice to Microsoft Edge's speech service. Disable server-side synthesis
+with `PSL_TTS_ENABLED=false` — the frontend then uses the browser's local voices.
 
 ---
 
