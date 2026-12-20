@@ -590,44 +590,77 @@ Key variables:
 | `DOCS_ENABLED` | `true` | Serves `/api/docs` and `/api/openapi.json` |
 | `FRONTEND_DIST` | empty | Built SPA directory served by FastAPI at `/` (auto-detects `../frontend/dist`; set to `/app/frontend/dist` in the Docker image) |
 | `RENDER_EXTERNAL_HOSTNAME` | empty (set by Render) | Automatically added to the `TrustedHost` allowlist |
+| `VERCEL` | empty (set by Vercel) | Enables `*.vercel.app` in `TrustedHost` and defaults SQLite to `sqlite:////tmp/psl2speech.db` |
 
 Frontend settings live in `frontend/.env`: `VITE_API_URL` (empty = use same-origin `/api`).
 
 ---
 
-## Deploying the full app online (single origin)
+## Deploying the full app online (single origin, no credit card)
 
 The GitHub Pages workflow in `.github/workflows/deploy.yml` publishes only static files, so it
 cannot run FastAPI — login, live sessions and the neural Urdu voice need the backend on a public
-HTTPS URL. The recommended deployment serves the built frontend **and** `/api` from one FastAPI
-origin, which keeps cookies, CSRF and speech same-origin.
+HTTPS URL. All deployment options below serve the built frontend **and** `/api` from one FastAPI
+origin, so cookies, CSRF and speech stay same-origin (no CORS/cross-site cookie setup).
+
+### Option A — Vercel (free Hobby plan, no card)
+
+Vercel runs the FastAPI app as a Python function (`main.py` + `requirements.txt` + `.python-version`
+= Python 3.13) and builds the frontend with `vercel.json`'s build command.
+
+1. Push this repository to GitHub (`main`).
+2. Go to <https://vercel.com/new>, sign in with GitHub (Hobby plan) and **Import** the repository.
+   Keep Root Directory `./`; Vercel auto-detects FastAPI from `requirements.txt`.
+3. Click **Deploy**. `vercel.json` runs `npm ci && npm run build` in `frontend/`, and FastAPI serves
+   `frontend/dist` at `/`, hashed assets at `/assets`, and the API at `/api/*`. `.vercelignore`
+   keeps local `.env` files, the SQLite database, tests and virtualenvs out of the upload.
+4. Open `https://<project>.vercel.app` — **Play / Speak Aloud** calls `/api/public/tts` on the same
+   origin, so the neural voice works. `VERCEL=1` automatically whitelists `*.vercel.app` hosts and
+   points SQLite at the writable `/tmp/psl2speech.db`.
+
+No account yet? From the project root, while signed out, `npx vercel@latest deploy --temporary`
+deploys the project immediately and prints a live URL plus a private claim link. Open the claim
+link (keep it private) and sign in with GitHub to keep the project permanently on the free Hobby
+plan.
+
+Recommended Vercel **Settings → Environment Variables** (Production), then **Redeploy**:
+
+| Variable | Value |
+| --- | --- |
+| `ENV` | `production` |
+| `SECRET_KEY`, `JWT_SECRET` | two different random strings of 32+ chars (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
+| `COOKIE_SECURE` | `true` |
+| `TRUST_PROXY` | `true` |
+| `SEED_DEMO_DATA` | `true` (demo accounts) |
+| `PSL_TTS_ENABLED` | `true` |
+| `PSL_ENGINE_ENABLED` | `false` (local engine is not on Vercel) |
+| `DATABASE_URL` | `sqlite:////tmp/psl2speech.db` (also the automatic default when omitted) |
+
+Without these variables the app still runs in development mode with the seeded demo accounts.
+**Serverless storage caveat:** Vercel's filesystem is ephemeral. `/tmp/psl2speech.db` is recreated
+and seeded on each cold start, and registered accounts/sessions do not persist across function
+instances. The translator home and neural voice work every time; for durable accounts use a hosted
+Postgres `DATABASE_URL` (e.g. Neon free) or the Render disk option below.
+
+### Option B — Render Blueprint (Docker, card required by Render)
 
 - **Docker image** (`Dockerfile`, `.dockerignore`): builds `frontend/` with Node 22 into
   `/app/frontend/dist`, installs `backend/requirements.txt` on Python 3.13, and starts Uvicorn on
   `$PORT`. FastAPI serves the SPA at `/`, hashed assets at `/assets`, and `/api/*` unchanged.
 - **Render Blueprint** (`render.yaml`): a Docker web service named `psl2speech` with `ENV=production`,
   generated `SECRET_KEY`/`JWT_SECRET`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`,
-  `PSL_TTS_ENABLED=true`, `PSL_ENGINE_ENABLED=false` (the local KRR engine is optional) and
-  `SEED_DEMO_DATA=true`.
+  `PSL_TTS_ENABLED=true`, `PSL_ENGINE_ENABLED=false` and `SEED_DEMO_DATA=true`.
 
-Steps:
+Steps: push to GitHub, then Render **New + → Blueprint → select the repository → Apply**. Render
+builds the Dockerfile and exposes `https://<service>.onrender.com` (the hostname from
+`RENDER_EXTERNAL_HOSTNAME` is trusted automatically). Health check: `/api/health`.
 
-1. Push this repository to GitHub (`main`).
-2. In Render: **New + → Blueprint → select the repository → Apply**. Render builds the Dockerfile
-   and exposes `https://<service>.onrender.com` (the hostname from `RENDER_EXTERNAL_HOSTNAME` is
-   trusted automatically). Health check: `https://<service>.onrender.com/api/health`.
-3. Open the Render URL — the translator home loads, **Play / Speak Aloud** calls
-   `/api/public/tts` on the same origin, and the demo accounts work.
+Storage notes: the free Render plan is also ephemeral; for durable accounts attach a persistent disk
+(the commented `disk:` block in `render.yaml`) and set `DATABASE_URL=sqlite:////var/data/psl2speech.db`.
+The KRR engine is not in the image; deploy `psl_prototype_fixed/psl_prototype` separately and set
+`PSL_ENGINE_URL` / `PSL_ENGINE_API_KEY` and `PSL_ENGINE_ENABLED=true` if you need sentence building online.
 
-Storage notes: the free Render plan has an ephemeral filesystem, so the seeded demo data is
-recreated when the instance restarts/deploys, and newly registered accounts do not survive a
-spin-down. For durable accounts attach a persistent disk (the commented `disk:` block in
-`render.yaml`) and set `DATABASE_URL=sqlite:////var/data/psl2speech.db`; then set
-`SEED_DEMO_DATA=false` once your own developer account exists. The KRR engine is not in the
-image; deploy `psl_prototype_fixed/psl_prototype` separately and set `PSL_ENGINE_URL` /
-`PSL_ENGINE_API_KEY` and `PSL_ENGINE_ENABLED=true` if you need sentence building online.
-
-Test the single-origin mode locally without Docker:
+### Test single-origin mode locally
 
 ```powershell
 cd PSL2Speech_Web\frontend; npm.cmd run build
@@ -635,8 +668,8 @@ cd ..\backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0
 # open http://127.0.0.1:8000/ (FastAPI serves the built frontend + API)
 ```
 
-The old GitHub Pages URL remains a static-only preview. Once the Render URL exists, share that
-URL (or point the Pages workflow at it) so the voice and login work for visitors.
+The old GitHub Pages URL remains a static-only preview. Share the Vercel URL (or point Pages at it)
+so the voice and login work for visitors.
 
 ---
 

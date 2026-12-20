@@ -18,6 +18,7 @@ def test_single_origin_spa_serving_and_render_host(tmp_path, monkeypatch):
 
     monkeypatch.setenv("FRONTEND_DIST", str(dist))
     monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "psl2speech.onrender.com")
+    monkeypatch.setenv("VERCEL", "1")
     get_settings.cache_clear()
     try:
         app = create_app()
@@ -50,11 +51,30 @@ def test_single_origin_spa_serving_and_render_host(tmp_path, monkeypatch):
             missing_asset = client.get("/assets/missing.js")
             assert missing_asset.status_code == 404
 
-            # API still works on the same origin and trusts Render's hostname.
+            # API still works on the same origin and trusts Render/Vercel platform hostnames.
             health = client.get(
                 "/api/health", headers={"host": "psl2speech.onrender.com"}
             )
             assert health.status_code == 200
             assert health.json()["database"] == "ok"
+
+            vercel_host = client.get(
+                "/api/health", headers={"host": "psl2speech-abc123.vercel.app"}
+            )
+            assert vercel_host.status_code == 200
+            assert vercel_host.json()["database"] == "ok"
     finally:
         get_settings.cache_clear()
+
+
+def test_vercel_platform_defaults(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.database_url == "sqlite:////tmp/psl2speech.db"
+
+    # An explicit DATABASE_URL wins over the platform default.
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///./custom.db")
+    assert Settings(_env_file=None).database_url == "sqlite:///./custom.db"

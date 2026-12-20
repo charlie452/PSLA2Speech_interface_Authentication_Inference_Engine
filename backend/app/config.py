@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -104,6 +105,18 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
+
+    @model_validator(mode="after")
+    def _platform_defaults(self) -> "Settings":
+        """Adapt defaults for read-only serverless platforms (Vercel).
+
+        Vercel functions only have a writable /tmp directory, so the default
+        relative SQLite path would fail on import. Keep an explicitly provided
+        DATABASE_URL untouched.
+        """
+        if os.environ.get("VERCEL") and self.database_url == "sqlite:///./psl2speech.db":
+            self.database_url = "sqlite:////tmp/psl2speech.db"
+        return self
 
     @property
     def is_production(self) -> bool:

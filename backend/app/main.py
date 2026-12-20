@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -134,6 +135,9 @@ def create_app() -> FastAPI:
     allowed_hosts = list(settings.allowed_hosts)
     if settings.render_external_hostname and settings.render_external_hostname not in allowed_hosts:
         allowed_hosts.append(settings.render_external_hostname)
+    if os.environ.get("VERCEL") and "*.vercel.app" not in allowed_hosts:
+        # Production and preview deployment hostnames (project-*.vercel.app).
+        allowed_hosts.append("*.vercel.app")
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
     app.add_middleware(DefaultRateLimitMiddleware)
     app.add_middleware(BodySizeLimitMiddleware)
