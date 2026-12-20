@@ -13,3 +13,5 @@ frontend/dist/
 frontend/.env
 *.log
 .vercel/
+.env
+.env.local

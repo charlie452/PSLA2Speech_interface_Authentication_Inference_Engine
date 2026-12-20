@@ -634,13 +634,30 @@ Recommended Vercel **Settings → Environment Variables** (Production), then **R
 | `SEED_DEMO_DATA` | `true` (demo accounts) |
 | `PSL_TTS_ENABLED` | `true` |
 | `PSL_ENGINE_ENABLED` | `false` (local engine is not on Vercel) |
-| `DATABASE_URL` | `sqlite:////tmp/psl2speech.db` (also the automatic default when omitted) |
+| `DATABASE_URL` | left unset or provided by Neon; falls back to `sqlite:////tmp/psl2speech.db` on Vercel |
 
 Without these variables the app still runs in development mode with the seeded demo accounts.
-**Serverless storage caveat:** Vercel's filesystem is ephemeral. `/tmp/psl2speech.db` is recreated
-and seeded on each cold start, and registered accounts/sessions do not persist across function
-instances. The translator home and neural voice work every time; for durable accounts use a hosted
-Postgres `DATABASE_URL` (e.g. Neon free) or the Render disk option below.
+
+**Persistent accounts (Neon Postgres, free, no card):** serverless `/tmp` SQLite is recreated on every
+cold start and is not shared between function instances, so sign-up on one request can be followed by
+sign-in on another instance that has no such user. From the Vercel Marketplace, accept Neon's terms
+and provision the free database while linked to the project (`DATABASE_URL` must not already be set
+manually):
+
+```bash
+vercel integration accept-terms neon --yes
+vercel install neon --name psl2speech-db --no-claim
+vercel deploy --prod
+```
+
+The integration sets the pooled `DATABASE_URL`. The app connects with `psycopg` 3 (already listed in
+both `requirements.txt` files), creates its tables and seeds on first boot. You can also do the same
+from **Vercel Dashboard → Storage / Integrations → Neon → Connect to Project**.
+
+**Serverless storage caveat:** without a Postgres `DATABASE_URL`, Vercel's `/tmp/psl2speech.db` is
+recreated and seeded on each cold start, and registered accounts/sessions do not persist across
+function instances. The translator home and neural voice still work every time; for durable accounts
+use the Neon option above (or another hosted Postgres `DATABASE_URL`).
 
 ### Option B — Render Blueprint (Docker, card required by Render)
 

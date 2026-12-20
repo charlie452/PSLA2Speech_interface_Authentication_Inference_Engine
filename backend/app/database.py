@@ -7,14 +7,28 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
 
-settings = get_settings()
+def _normalize_database_url(url: str) -> str:
+    """Use the psycopg 3 driver for hosted Postgres URLs (e.g. Neon on Vercel)."""
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+
+settings = get_settings()
+database_url = _normalize_database_url(settings.database_url)
+is_sqlite = database_url.startswith("sqlite")
+connect_args: dict[str, object] = {"check_same_thread": False} if is_sqlite else {}
+if database_url.startswith("postgresql"):
+    # Transaction-mode poolers (Neon/PgBouncer) are incompatible with
+    # psycopg's automatic server-side prepared statements.
+    connect_args["prepare_threshold"] = None
+engine = create_engine(database_url, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
-if settings.database_url.startswith("sqlite"):
+if is_sqlite:
 
     @event.listens_for(engine, "connect")
     def _enable_sqlite_foreign_keys(dbapi_connection, _record) -> None:  # type: ignore[no-untyped-def]
