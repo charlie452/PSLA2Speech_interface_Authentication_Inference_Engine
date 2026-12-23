@@ -1,0 +1,19 @@
+{
+ "model": "ExtraTrees on hand-shape and motion features",
+ "n_clips": 550,
+ "n_people": 7,
+ "words_without_data": [
+  "salam",
+  "thanks",
+  "water",
+  "goodbye"
+ ],
+ "training_angles": "front",
+ "cv": "leave-one-person-out, front-facing test clips",
+ "top1_accuracy": 0.874,
+ "top3_accuracy": 0.952,
+ "n_test_clips": 270,
+ "mirrored_top1_accuracy": 0.87,
+ "mirrored_top3_accuracy": 0.956,
+ "augmentation": "mirror (either hand / flipped camera) + small roll/scale/shift/noise/speed jitter"
+}
